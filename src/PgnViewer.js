@@ -81,6 +81,7 @@ export default class PgnViewer {
   #board;
   #embedded;
   #embeddedDetails;
+  #openingLine = null;
   #refs = {};
   #locale;
   #settings = loadSettings();
@@ -183,6 +184,15 @@ export default class PgnViewer {
     this.#variants = [];
     if (this.#embeddedDetails) this.#renderHeaders();
     this.showLine(line, ply);
+  }
+
+  // Shows the page's own opening line in the header instead of the PGN's Opening tags (options.details only).
+  // parts are texts such as name, ECO and date, joined with " / ". evaluation is { text, sign } or null.
+  // Call with no arguments to show the PGN's Opening tags again.
+  setOpeningLine(parts = [], evaluation = null) {
+    const texts = parts.filter(hasValue);
+    this.#openingLine = texts.length > 0 || evaluation ? { texts, evaluation } : null;
+    this.#renderOpening();
   }
 
   // Changes whether the SAN is shown with figurines. Used by the page to follow its own notation setting.
@@ -468,12 +478,30 @@ export default class PgnViewer {
     refs.event.textContent = joinKnown(headers, EVENT_TAGS);
     this.#renderPlayer(refs.white, headers.White, headers.WhiteElo);
     this.#renderPlayer(refs.black, headers.Black, headers.BlackElo);
-    const opening = joinKnown(headers, OPENING_TAGS);
-    refs.opening.textContent = opening;
-    refs.openingSection.hidden = !opening;
+    this.#renderOpening();
     refs.result.textContent = result ?? headers.Result ?? '';
     this.#renderExtraTags();
     this.#setTagsOpen(false);
+  }
+
+  #renderOpening() {
+    const { opening, openingSection } = this.#refs;
+    if (this.#openingLine) {
+      const { texts, evaluation } = this.#openingLine;
+      const parts = [...texts];
+      if (evaluation) {
+        let tone = 'neutral';
+        if (evaluation.sign > 0) tone = 'positive';
+        else if (evaluation.sign < 0) tone = 'negative';
+        parts.push(el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
+      }
+      opening.replaceChildren(...parts.flatMap((part, index) => (index ? [' / ', part] : [part])));
+      openingSection.hidden = false;
+      return;
+    }
+    const staticOpening = joinKnown(this.#game?.headers ?? {}, OPENING_TAGS);
+    opening.textContent = staticOpening;
+    openingSection.hidden = !staticOpening;
   }
 
   #renderExtraTags() {

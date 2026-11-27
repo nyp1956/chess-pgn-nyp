@@ -28,6 +28,7 @@ viewer.deleteMovesAfterPosition();  // removes the moves after the shown positio
 viewer.setTextScale(120);         // text size in percent (80-160, steps of 10); remembered in the browser
 viewer.setFontFamily('serif');    // 'default', 'serif', 'verdana' or 'mono'; remembered in the browser
 viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers and result are used with options.details
+viewer.setOpeningLine(['Ruy Lopez', 'C84'], { text: '+0,4', sign: 1 }); // opening line in the header (options.details); no arguments shows the PGN's Opening tags again
 viewer.setFigurine(true);         // figurine (♘) or letter (N) piece symbols; not saved in the browser
 viewer.board;                     // the ChessBoard instance
 viewer.games;                     // parsed games
@@ -57,6 +58,8 @@ viewer.setMainLine(line, ply, {
 });
 viewer.element.addEventListener('pgnnavigate', (event) => { selectedPly = event.detail.ply; });
 ```
+
+The page can replace the opening line in the header with its own, e.g. a name, ECO and date that follow the current position, with an optional evaluation: `viewer.setOpeningLine(['Ruy Lopez', 'C84', '20.11.2026'], { text: '+0,4', sign: 1 })`. `sign` is `1`, `-1` or `0` and sets the colour. The line stays until `setOpeningLine()` is called again; call `viewer.setOpeningLine()` with no arguments to show the PGN's `Opening` tags again.
 
 
 

@@ -217,6 +217,10 @@
 
 .pgn-viewer__game-detail-opening { margin: 0; color: $ink; font-size: calc(0.95rem * var(--text-scale)); line-height: calc(24px * var(--text-scale)); overflow-wrap: anywhere; }
 .pgn-viewer__game-detail-opening:empty { display: none; }
+.pgn-viewer__eval { font-weight: 700; }
+.pgn-viewer__eval--positive { color: #2e7d32; }
+.pgn-viewer__eval--negative { color: #c62828; }
+.pgn-viewer__eval--neutral { color: $muted; }
 
 .pgn-viewer__game-detail-start {
   display: inline-flex;
