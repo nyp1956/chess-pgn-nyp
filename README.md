@@ -27,7 +27,7 @@ viewer.addVariant('1. d4 d5 2. c4 (2. Nf3)'); // variation from the board's curr
 viewer.deleteMovesAfterPosition();  // removes the moves after the shown position, with their variations; returns the count
 viewer.setTextScale(120);         // text size in percent (80-160, steps of 10); remembered in the browser
 viewer.setFontFamily('serif');    // 'default', 'serif', 'verdana' or 'mono'; remembered in the browser
-viewer.setMainLine(line, ply);    // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move
+viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers and result are used with options.details
 viewer.setFigurine(true);         // figurine (♘) or letter (N) piece symbols; not saved in the browser
 viewer.board;                     // the ChessBoard instance
 viewer.games;                     // parsed games
@@ -45,11 +45,16 @@ Moves can have an `evaluation` string (e.g. `'+0.35'`). It is shown as a small m
 
 ### Embedded mode
 
-Pass an existing board as `options.board` to show only the move list. The viewer then does not create a board and does not record moves made on that board (no `pgnchange`), so the page must handle its own moves and call `setMainLine()` or `showLine()` after them. Clicking a move, and `showLine()`, still set the position on the board. Only the move list is added to the page; the header and settings are not shown.
+Pass an existing board as `options.board` to show only the move list. The viewer then does not create a board and does not record moves made on that board (no `pgnchange`), so the page must handle its own moves and call `setMainLine()` or `showLine()` after them. Clicking a move, and `showLine()`, still set the position on the board. By default only the move list is added to the page; the header and settings are not shown.
+
+Pass `details: true` together with `options.board` to also show the header (players, event, opening), the settings and the result. Give the game data to `setMainLine()` as PGN tag names and the result:
 
 ```js
-const viewer = new PgnViewer(moveListRoot, { board: existingChessBoard });
-viewer.setMainLine(line, ply);
+const viewer = new PgnViewer(moveListRoot, { board: existingChessBoard, details: true });
+viewer.setMainLine(line, ply, {
+  headers: { White: 'Hansen, Mette', WhiteElo: '2110', Black: 'Larsen, Jens', Event: 'Eksempelturnering', Opening: 'Ruy Lopez', ECO: 'C84' },
+  result: '1-0',
+});
 viewer.element.addEventListener('pgnnavigate', (event) => { selectedPly = event.detail.ply; });
 ```
 

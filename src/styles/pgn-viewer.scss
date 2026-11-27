@@ -114,6 +114,9 @@
   align-items: start;
 }
 
+// Embedded with details: there is no board column, only the game view.
+.pgn-viewer--embedded { grid-template-columns: minmax(0, 1fr); }
+
 .pgn-viewer__board {
   width: 100%;
   min-width: 0;

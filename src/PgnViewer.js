@@ -80,12 +80,14 @@ export default class PgnViewer {
   #selectedChip = null;
   #board;
   #embedded;
+  #embeddedDetails;
   #refs = {};
   #locale;
   #settings = loadSettings();
 
   // options.board: a ChessBoard the page already shows. Then the viewer only renders the move list,
   // moves on that board are not recorded, and 'pgnnavigate' tells the page when the position changes.
+  // options.details (with options.board): also show the header, settings and result.
   constructor(container, options = {}) {
     if (!(container instanceof HTMLElement)) {
       throw new TypeError('PgnViewer needs a container element');
@@ -95,6 +97,7 @@ export default class PgnViewer {
     }
     this.#locale = options.locale ?? detectLocale();
     this.#embedded = options.board !== undefined;
+    this.#embeddedDetails = this.#embedded && options.details === true;
 
     this.element = el('section', 'pgn-viewer');
 
@@ -111,7 +114,13 @@ export default class PgnViewer {
 
     if (this.#embedded) {
       this.#board = options.board;
-      this.element.append(this.#refs.moves);
+      if (this.#embeddedDetails) {
+        this.#refs.select.hidden = true;
+        this.element.classList.add('pgn-viewer--embedded');
+        this.element.append(details);
+      } else {
+        this.element.append(this.#refs.moves);
+      }
     } else {
       this.element.append(boardFrame, details);
       this.#board = new ChessBoard(boardHost, { ariaLabel: options.ariaLabel, locale: this.#locale, controls: true, promotion: 'ask' });
@@ -168,9 +177,11 @@ export default class PgnViewer {
 
   // Shows the moves of the page's own game: line is the main line, and its variations are alternatives.
   // Embedded use only: shows the page's own game as the main line.
-  setMainLine(line, ply = line.moves.length) {
-    this.#game = { headers: {}, result: null, line };
+  // headers (PGN tag names, e.g. White, Black, Event) and result fill the header when options.details is set.
+  setMainLine(line, ply = line.moves.length, { headers = {}, result = null } = {}) {
+    this.#game = { headers, result, line };
     this.#variants = [];
+    if (this.#embeddedDetails) this.#renderHeaders();
     this.showLine(line, ply);
   }
 
@@ -381,6 +392,7 @@ export default class PgnViewer {
     eventSection.append(refs.titleRow, refs.tagsToggle, refs.extraTags);
     const playerSection = el('div', 'pgn-viewer__game-detail-section');
     playerSection.append(refs.white.row, refs.black.row);
+    refs.playerSection = playerSection;
     refs.openingSection = el('div', 'pgn-viewer__game-detail-section');
     refs.openingSection.append(refs.opening);
 
@@ -452,6 +464,7 @@ export default class PgnViewer {
     const { headers, result } = this.#game;
     const refs = this.#refs;
     refs.header.hidden = false;
+    refs.playerSection.hidden = this.#embedded && Object.keys(headers).length === 0;
     refs.event.textContent = joinKnown(headers, EVENT_TAGS);
     this.#renderPlayer(refs.white, headers.White, headers.WhiteElo);
     this.#renderPlayer(refs.black, headers.Black, headers.BlackElo);
