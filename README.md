@@ -27,7 +27,7 @@ viewer.addVariant('1. d4 d5 2. c4 (2. Nf3)'); // variation from the board's curr
 viewer.deleteMovesAfterPosition();  // removes the moves after the shown position, with their variations; returns the count
 viewer.setTextScale(120);         // text size in percent (80-160, steps of 10); remembered in the browser
 viewer.setFontFamily('serif');    // 'default', 'serif', 'verdana' or 'mono'; remembered in the browser
-viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers and result are used with options.details
+viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers are also written to the board's Download PGN, and headers and result are shown with options.details
 viewer.setOpeningLine(['Ruy Lopez', 'C84'], { text: '+0,4', sign: 1 }); // opening line in the header (options.details); no arguments shows the PGN's Opening tags again
 viewer.setFigurine(true);         // figurine (♘) or letter (N) piece symbols; not saved in the browser
 viewer.board;                     // the ChessBoard instance

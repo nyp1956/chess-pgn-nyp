@@ -182,6 +182,8 @@ export default class PgnViewer {
   setMainLine(line, ply = line.moves.length, { headers = {}, result = null } = {}) {
     this.#game = { headers, result, line };
     this.#variants = [];
+    // The board's Download PGN writes these headers too.
+    this.#board.setHeaders(this.#boardHeaders());
     if (this.#embeddedDetails) this.#renderHeaders();
     this.showLine(line, ply);
   }
