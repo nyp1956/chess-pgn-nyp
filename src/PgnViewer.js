@@ -126,6 +126,7 @@ export default class PgnViewer {
       this.element.append(boardFrame, details);
       this.#board = new ChessBoard(boardHost, { ariaLabel: options.ariaLabel, locale: this.#locale, controls: true, promotion: 'ask' });
       this.#board.element.addEventListener('chessboard:change', this.#handleBoardChange);
+      this.#board.element.addEventListener('chessboard:settingschange', this.#handleBoardSettingsChange);
     }
     container.append(this.element);
 
@@ -305,6 +306,11 @@ export default class PgnViewer {
     } else if (reason === 'move' && this.#line) {
       this.#recordBoardMove(ply);
     }
+  };
+
+  // Forwards the board's settings changes (e.g. the board theme) as 'boardsettingschange' on the viewer element.
+  #handleBoardSettingsChange = (event) => {
+    this.element.dispatchEvent(new CustomEvent('boardsettingschange', { bubbles: true, detail: { changes: event.detail.changes } }));
   };
 
   // The board has played a move from the shown position, so it is added to the line or as a variation.
