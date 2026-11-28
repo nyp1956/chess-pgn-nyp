@@ -38,7 +38,7 @@ The size is controlled by the containing element: the board fills the width of t
 
 The viewer dispatches a `textscalechange` event on `viewer.element` when the text size changes, with the new value in `event.detail.textScale`. It dispatches `fontfamilychange` in the same way, with `event.detail.fontFamily`.
 
-When the viewer's own board changes a setting, e.g. the board theme (Brættema) in the board's Settings panel, the viewer dispatches `boardsettingschange` on `viewer.element` with `event.detail.changes` containing only the changed settings, e.g. `{ theme: 'forest' }`. It is not dispatched in embedded mode, where the page owns the board and can listen to `chessboard:settingschange` on `board.element` itself.
+When the viewer's own board changes a setting, e.g. the board theme (Brættema) in the board's Settings panel, the viewer dispatches `boardsettingschange` on `viewer.element` with `event.detail.changes` containing only the changed settings, e.g. `{ theme: 'forest' }`. It is not dispatched in embedded mode, where the page owns the board and can listen to `chessboard:settingschange` on `board.element` itselfs.
 
 The viewer dispatches a `pgnchange` event on `viewer.element` when the user adds a move on the board (`reason` `'move'`, `san` is the move) or when `deleteMovesAfterPosition()` is called (`reason` `'delete'`, `san` is `null`). `event.detail` also has `line` (the line shown, which is changed in place), `ply` (the current ply) and `fen` (the board position). The page can use it to save the game.
 
