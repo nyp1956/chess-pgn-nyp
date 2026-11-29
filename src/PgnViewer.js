@@ -206,6 +206,7 @@ export default class PgnViewer {
   // shown on the main-line move itself. extra are texts shown after the opening, e.g. the date. Call with no arguments
   // or null to show the PGN's Opening tags again.
   setOpenings(source = null) {
+    console.info('[pgn-debug] setOpenings', source);
     if (source === null) {
       this.#openingSource = null;
     } else {
@@ -525,6 +526,7 @@ export default class PgnViewer {
   // The database evaluation of the shown move. Only a main-line move has one; variations and the start position do not.
   #databaseEvaluation() {
     const source = this.#openingSource;
+    console.info('[pgn-debug] databaseEvaluation', { ply: this.#ply, mainLine: this.#line === this.#game?.line, evaluationPlies: [...source.evaluationByPly.keys()] });
     if (this.#line !== this.#game?.line || !source.evaluationByPly.has(this.#ply)) return null;
     return formatEvaluation(source.evaluationByPly.get(this.#ply), this.#locale);
   }
