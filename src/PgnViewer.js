@@ -201,10 +201,10 @@ export default class PgnViewer {
 
   // Shows database openings in the header (options.details only), replacing the PGN's Opening tags. game is
   // { name, eco } for the whole game. moves is [{ ply, name, eco, evaluation }] for the main line, where evaluation is
-  // the position's score in pawns from White's view, or null. A main-line position shows its own move's opening, else
-  // the last earlier move's opening, else the game's. A variation keeps the last opening shown. The evaluation is only
-  // shown on the main-line move itself. extra are texts shown after the opening, e.g. the date. Call with no arguments
-  // or null to show the PGN's Opening tags again.
+  // the position's score in centipawns from White's view, or null. A main-line position shows its own move's opening,
+  // else the last earlier move's opening, else the game's. A variation keeps the last opening shown. The evaluation is
+  // only shown on the main-line move itself, and is also set on the board's evaluation bar. extra are texts shown after
+  // the opening, e.g. the date. Call with no arguments or null to show the PGN's Opening tags again.
   setOpenings(source = null) {
     console.info('[pgn-debug] setOpenings', source);
     if (source === null) {
@@ -215,6 +215,7 @@ export default class PgnViewer {
       for (const move of source.moves ?? []) {
         if (hasValue(move.name)) byPly.set(move.ply, { name: move.name, eco: move.eco });
         if (Number.isFinite(move.evaluation)) evaluationByPly.set(move.ply, move.evaluation);
+
       }
       const game = hasValue(source.game?.name) ? { name: source.game.name, eco: source.game.eco } : null;
       this.#openingSource = { game, byPly, evaluationByPly, extra: source.extra ?? [], lastShown: null };
@@ -523,22 +524,24 @@ export default class PgnViewer {
     return opening;
   }
 
-  // The database evaluation of the shown move. Only a main-line move has one; variations and the start position do not.
-  #databaseEvaluation() {
+  // The database evaluation of the shown move in centipawns, or null. Only a main-line move has one; variations and the
+  // start position do not.
+  #databaseCentipawns() {
     const source = this.#openingSource;
-    console.info('[pgn-debug] databaseEvaluation', { ply: this.#ply, mainLine: this.#line === this.#game?.line, evaluationPlies: [...source.evaluationByPly.keys()] });
     if (this.#line !== this.#game?.line || !source.evaluationByPly.has(this.#ply)) return null;
-    return formatEvaluation(source.evaluationByPly.get(this.#ply), this.#locale);
+    return source.evaluationByPly.get(this.#ply);
   }
 
   #renderOpening() {
     const { opening, openingSection } = this.#refs;
     let parts;
     let evaluation = null;
+    let centipawns = null;
     if (this.#openingSource) {
       const found = this.#databaseOpening();
       parts = [found?.name, found?.eco, ...this.#openingSource.extra];
-      evaluation = this.#databaseEvaluation();
+      centipawns = this.#databaseCentipawns();
+      if (centipawns !== null) evaluation = formatEvaluation(centipawns / 100, this.#locale);
     } else if (this.#openingLine) {
       ({ texts: parts, evaluation } = this.#openingLine);
     } else {
@@ -546,6 +549,7 @@ export default class PgnViewer {
       parts = [headers.Opening, headers.ECO, headers.Date];
       evaluation = pgnEvaluation(headers.Eval);
     }
+    this.#board.setEvaluation(centipawns);
     const nodes = parts.filter(hasValue);
     if (evaluation) {
       let tone = 'neutral';
