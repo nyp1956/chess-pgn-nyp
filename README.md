@@ -68,6 +68,8 @@ viewer.element.addEventListener('pgnnavigate', (event) => { selectedPly = event.
 
 The page can replace the opening line in the header with its own, e.g. a name, ECO and date that follow the current position, with an optional evaluation: `viewer.setOpeningLine(['Ruy Lopez', 'C84', '20.11.2026'], { text: '+0,4', sign: 1 })`. `sign` is `1`, `-1` or `0` and sets the colour. The line stays until `setOpeningLine()` is called again; call `viewer.setOpeningLine()` with no arguments to show the PGN's `Opening` tags again.
 
+For database openings, call `viewer.setOpenings({ game, moves, extra })` after `loadPgn()` or `setMainLine()`. `game` is `{ name, eco }` for the whole game, and `moves` is `[{ ply, name, eco }]` for the main line. The header then shows the opening of the current position: the move's own opening, else the game's opening. In a variation it keeps the last opening shown. `extra` is a list of texts shown after the opening, e.g. the date. The PGN's `Opening` tags are not used. Call `viewer.setOpenings()` with no arguments to show the PGN's tags again.
+
 
 
 ## Language

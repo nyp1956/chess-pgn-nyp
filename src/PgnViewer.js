@@ -80,6 +80,7 @@ export default class PgnViewer {
   #board;
   #showDetails;
   #openingLine = null;
+  #openingSource = null;
   #refs = {};
   #locale;
   #settings = loadSettings();
@@ -181,6 +182,25 @@ export default class PgnViewer {
   setOpeningLine(parts = [], evaluation = null) {
     const texts = parts.filter(hasValue);
     this.#openingLine = texts.length > 0 || evaluation ? { texts, evaluation } : null;
+    this.#openingSource = null;
+    this.#renderOpening();
+  }
+
+  // Shows database openings in the header (options.details only), replacing the PGN's Opening tags. game is
+  // { name, eco } for the whole game. moves is [{ ply, name, eco }] for the main line. A main-line position shows its
+  // own move's opening, else the last earlier move's opening, else the game's. A variation keeps the last opening shown.
+  // extra are texts shown after the opening, e.g. the date. Call with no arguments or null to show the PGN's Opening tags again.
+  setOpenings(source = null) {
+    if (source === null) {
+      this.#openingSource = null;
+    } else {
+      const byPly = new Map();
+      for (const move of source.moves ?? []) {
+        if (hasValue(move.name)) byPly.set(move.ply, { name: move.name, eco: move.eco });
+      }
+      const game = hasValue(source.game?.name) ? { name: source.game.name, eco: source.game.eco } : null;
+      this.#openingSource = { game, byPly, extra: source.extra ?? [], lastShown: null };
+    }
     this.#renderOpening();
   }
 
@@ -234,6 +254,7 @@ export default class PgnViewer {
     this.#ply = ply;
     this.#board.setLine(line.startFen, line.moves.map((move) => move.san), ply);
     this.#renderMoves();
+    this.#renderOpening();
   }
 
   // Parses typed moves (SAN, variations allowed) from the position on the board and shows them.
@@ -290,6 +311,7 @@ export default class PgnViewer {
     if (reason === 'navigate' && this.#line) {
       this.#ply = ply;
       this.#renderMoves();
+      this.#renderOpening();
     } else if (reason === 'move' && this.#line) {
       this.#recordBoardMove(ply);
     }
@@ -474,19 +496,36 @@ export default class PgnViewer {
     this.#setTagsOpen(false);
   }
 
+  // The database opening for the shown position. A main-line move without its own opening shows the game's.
+  // In a variation, the opening last shown on the main line is kept.
+  #databaseOpening() {
+    const source = this.#openingSource;
+    if (this.#line !== this.#game?.line) return source.lastShown;
+    const opening = source.byPly.get(this.#ply) ?? source.game;
+    source.lastShown = opening;
+    return opening;
+  }
+
   #renderOpening() {
     const { opening, openingSection } = this.#refs;
-    if (this.#openingLine) {
-      const { texts, evaluation } = this.#openingLine;
-      const parts = [...texts];
+    let parts = null;
+    let evaluation = null;
+    if (this.#openingSource) {
+      const found = this.#databaseOpening();
+      parts = [found?.name, found?.eco, ...this.#openingSource.extra];
+    } else if (this.#openingLine) {
+      ({ texts: parts, evaluation } = this.#openingLine);
+    }
+    if (parts) {
+      const nodes = parts.filter(hasValue);
       if (evaluation) {
         let tone = 'neutral';
         if (evaluation.sign > 0) tone = 'positive';
         else if (evaluation.sign < 0) tone = 'negative';
-        parts.push(el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
+        nodes.push(el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
       }
-      opening.replaceChildren(...parts.flatMap((part, index) => (index ? [' / ', part] : [part])));
-      openingSection.hidden = false;
+      opening.replaceChildren(...nodes.flatMap((part, index) => (index ? [' / ', part] : [part])));
+      openingSection.hidden = nodes.length === 0;
       return;
     }
     const staticOpening = joinKnown(this.#game?.headers ?? {}, OPENING_TAGS);

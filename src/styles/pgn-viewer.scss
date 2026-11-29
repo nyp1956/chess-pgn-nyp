@@ -222,10 +222,13 @@
   align-items: center;
   justify-content: center;
   width: calc(18px * var(--text-scale));
+  height: calc(24px * var(--text-scale));
+  min-height: 0;
   padding: 0;
   border: 0;
   color: $teal;
   background: transparent;
+  line-height: calc(24px * var(--text-scale));
   vertical-align: middle;
 }
 
