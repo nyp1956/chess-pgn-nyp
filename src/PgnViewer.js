@@ -24,6 +24,12 @@ function pgnEvaluation(text) {
   return { text, sign: Math.sign(value) || 0 };
 }
 
+// A stored evaluation in pawns from White's view, e.g. 0.4 becomes '+0,4' in a Danish viewer.
+function formatEvaluation(pawns, locale) {
+  const text = pawns.toLocaleString(locale, { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return { text, sign: Math.sign(pawns) };
+}
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -194,19 +200,23 @@ export default class PgnViewer {
   }
 
   // Shows database openings in the header (options.details only), replacing the PGN's Opening tags. game is
-  // { name, eco } for the whole game. moves is [{ ply, name, eco }] for the main line. A main-line position shows its
-  // own move's opening, else the last earlier move's opening, else the game's. A variation keeps the last opening shown.
-  // extra are texts shown after the opening, e.g. the date. Call with no arguments or null to show the PGN's Opening tags again.
+  // { name, eco } for the whole game. moves is [{ ply, name, eco, evaluation }] for the main line, where evaluation is
+  // the position's score in pawns from White's view, or null. A main-line position shows its own move's opening, else
+  // the last earlier move's opening, else the game's. A variation keeps the last opening shown. The evaluation is only
+  // shown on the main-line move itself. extra are texts shown after the opening, e.g. the date. Call with no arguments
+  // or null to show the PGN's Opening tags again.
   setOpenings(source = null) {
     if (source === null) {
       this.#openingSource = null;
     } else {
       const byPly = new Map();
+      const evaluationByPly = new Map();
       for (const move of source.moves ?? []) {
         if (hasValue(move.name)) byPly.set(move.ply, { name: move.name, eco: move.eco });
+        if (Number.isFinite(move.evaluation)) evaluationByPly.set(move.ply, move.evaluation);
       }
       const game = hasValue(source.game?.name) ? { name: source.game.name, eco: source.game.eco } : null;
-      this.#openingSource = { game, byPly, extra: source.extra ?? [], lastShown: null };
+      this.#openingSource = { game, byPly, evaluationByPly, extra: source.extra ?? [], lastShown: null };
     }
     this.#renderOpening();
   }
@@ -512,6 +522,13 @@ export default class PgnViewer {
     return opening;
   }
 
+  // The database evaluation of the shown move. Only a main-line move has one; variations and the start position do not.
+  #databaseEvaluation() {
+    const source = this.#openingSource;
+    if (this.#line !== this.#game?.line || !source.evaluationByPly.has(this.#ply)) return null;
+    return formatEvaluation(source.evaluationByPly.get(this.#ply), this.#locale);
+  }
+
   #renderOpening() {
     const { opening, openingSection } = this.#refs;
     let parts;
@@ -519,6 +536,7 @@ export default class PgnViewer {
     if (this.#openingSource) {
       const found = this.#databaseOpening();
       parts = [found?.name, found?.eco, ...this.#openingSource.extra];
+      evaluation = this.#databaseEvaluation();
     } else if (this.#openingLine) {
       ({ texts: parts, evaluation } = this.#openingLine);
     } else {
