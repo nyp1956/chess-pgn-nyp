@@ -99,30 +99,25 @@
   font-size: 0.85rem;
 }
 
-// The board column width is set on the viewer root by main.js; the board fills that column.
+// The page's board and the viewer are placed side by side. The board column width is set by main.js; the board fills that column.
 .pgn-app__viewer {
   --board-column: 480px;
+  display: grid;
+  grid-template-columns: minmax(0, var(--board-column)) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
   padding-top: 24px;
   border-top: 1px solid $line;
 }
 
 .pgn-viewer {
   --text-scale: 1;
-  display: grid;
-  grid-template-columns: minmax(0, var(--board-column)) minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
 }
 
-// Embedded with details: there is no board column, only the game view.
-.pgn-viewer--embedded { grid-template-columns: minmax(0, 1fr); }
-
-.pgn-viewer__board {
+.pgn-app__board {
   width: 100%;
   min-width: 0;
 }
-
-.pgn-viewer__board-host { width: 100%; }
 
 .pgn-viewer__select {
   width: 100%;
@@ -277,6 +272,5 @@
 .pgn-viewer__move-eval { margin-left: 4px; color: $muted; font-size: .68em; font-weight: 400; }
 
 @media (max-width: 800px) {
-  .pgn-viewer { grid-template-columns: minmax(0, 1fr); }
-  .pgn-app__viewer { --board-column: 100%; }
+  .pgn-app__viewer { grid-template-columns: minmax(0, 1fr); }
 }

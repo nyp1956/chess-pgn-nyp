@@ -1,4 +1,3 @@
-import { ChessBoard } from 'chess-board-nyp/src/index.js';
 import './styles/pgn-viewer.scss';
 import { parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
 import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
@@ -79,54 +78,43 @@ export default class PgnViewer {
   #ply = 0;
   #selectedChip = null;
   #board;
-  #embedded;
-  #embeddedDetails;
+  #showDetails;
   #openingLine = null;
   #refs = {};
   #locale;
   #settings = loadSettings();
 
-  // options.board: a ChessBoard the page already shows. Then the viewer only renders the move list,
-  // moves on that board are not recorded, and 'pgnnavigate' tells the page when the position changes.
-  // options.details (with options.board): also show the header, settings and result.
+  // options.board: the ChessBoard the page shows; the viewer never creates a board. The page forwards the board's
+  // 'chessboard:change' detail to handleBoardChange(), sets the board's language, and listens to its own board events.
+  // options.details: also show the header, settings and result (setMainLine() gives the game data).
   constructor(container, options = {}) {
     if (!(container instanceof HTMLElement)) {
       throw new TypeError('PgnViewer needs a container element');
+    }
+    if (!options.board) {
+      throw new TypeError('PgnViewer needs a board (options.board)');
     }
     if (options.locale !== undefined && !isLocale(options.locale)) {
       throw new RangeError(`Unknown locale: ${options.locale}`);
     }
     this.#locale = options.locale ?? detectLocale();
-    this.#embedded = options.board !== undefined;
-    this.#embeddedDetails = this.#embedded && options.details === true;
+    this.#board = options.board;
+    this.#showDetails = options.details === true;
 
     this.element = el('section', 'pgn-viewer');
-
-    const boardFrame = el('div', 'pgn-viewer__board');
-    const boardHost = el('div', 'pgn-viewer__board-host');
-    boardFrame.append(boardHost);
 
     const details = el('article', 'pgn-viewer__game-detail pgn-viewer__details');
     this.#refs.select = el('select', 'pgn-viewer__select');
     this.#refs.select.addEventListener('change', () => this.showGame(Number(this.#refs.select.value)));
     this.#refs.moves = el('div', 'pgn-viewer__move-list');
-        this.#refs.result = el('p', 'pgn-viewer__game-detail-result');
+    this.#refs.result = el('p', 'pgn-viewer__game-detail-result');
     details.append(this.#refs.select, this.#buildHeader(), this.#refs.moves, this.#refs.result);
 
-    if (this.#embedded) {
-      this.#board = options.board;
-      if (this.#embeddedDetails) {
-        this.#refs.select.hidden = true;
-        this.element.classList.add('pgn-viewer--embedded');
-        this.element.append(details);
-      } else {
-        this.element.append(this.#refs.moves);
-      }
+    if (this.#showDetails) {
+      this.#refs.select.hidden = true;
+      this.element.append(details);
     } else {
-      this.element.append(boardFrame, details);
-      this.#board = new ChessBoard(boardHost, { ariaLabel: options.ariaLabel, locale: this.#locale, controls: true, promotion: 'ask' });
-      this.#board.element.addEventListener('chessboard:change', this.#handleBoardChange);
-      this.#board.element.addEventListener('chessboard:settingschange', this.#handleBoardSettingsChange);
+      this.element.append(this.#refs.moves);
     }
     container.append(this.element);
 
@@ -169,23 +157,21 @@ export default class PgnViewer {
     this.element.dispatchEvent(new CustomEvent('fontfamilychange', { bubbles: true, detail: { fontFamily: name } }));
   }
 
-  // Changes the language of the viewer and its board. Only 'da' and 'en' are supported.
+  // Changes the language of the viewer. Only 'da' and 'en' are supported. The page sets its board's language itself.
   setLocale(locale) {
     if (!isLocale(locale)) throw new RangeError(`Unknown locale: ${locale}`);
     this.#locale = locale;
-    if (!this.#embedded) this.#board.configure({ locale });
     this.#applyLocale();
   }
 
   // Shows the moves of the page's own game: line is the main line, and its variations are alternatives.
-  // Embedded use only: shows the page's own game as the main line.
   // headers (PGN tag names, e.g. White, Black, Event) and result fill the header when options.details is set.
   setMainLine(line, ply = line.moves.length, { headers = {}, result = null } = {}) {
     this.#game = { headers, result, line };
     this.#variants = [];
     // The board's Download PGN writes these headers too.
     this.#board.setHeaders(this.#boardHeaders());
-    if (this.#embeddedDetails) this.#renderHeaders();
+    if (this.#showDetails) this.#renderHeaders();
     this.showLine(line, ply);
   }
 
@@ -232,7 +218,7 @@ export default class PgnViewer {
     this.#variants = [];
     this.#refs.select.value = String(index);
     this.#renderHeaders();
-    if (!this.#embedded) this.#board.setHeaders(this.#boardHeaders());
+    this.#board.setHeaders(this.#boardHeaders());
     this.showLine(game.line, 0);
   }
 
@@ -298,20 +284,16 @@ export default class PgnViewer {
     }));
   }
 
-  #handleBoardChange = (event) => {
-    const { reason, ply } = event.detail;
+  // Called by the page with the detail of the board's 'chessboard:change' event. A navigation shows that ply in
+  // the move list, and a move is recorded in the line.
+  handleBoardChange({ reason, ply }) {
     if (reason === 'navigate' && this.#line) {
       this.#ply = ply;
       this.#renderMoves();
     } else if (reason === 'move' && this.#line) {
       this.#recordBoardMove(ply);
     }
-  };
-
-  // Forwards the board's settings changes (e.g. the board theme) as 'boardsettingschange' on the viewer element.
-  #handleBoardSettingsChange = (event) => {
-    this.element.dispatchEvent(new CustomEvent('boardsettingschange', { bubbles: true, detail: { changes: event.detail.changes } }));
-  };
+  }
 
   // The board has played a move from the shown position, so it is added to the line or as a variation.
   // After a finished game (Result other than *), a move after the end of the main line is kept as a variation.
@@ -482,7 +464,7 @@ export default class PgnViewer {
     const { headers, result } = this.#game;
     const refs = this.#refs;
     refs.header.hidden = false;
-    refs.playerSection.hidden = this.#embedded && Object.keys(headers).length === 0;
+    refs.playerSection.hidden = Object.keys(headers).length === 0;
     refs.event.textContent = joinKnown(headers, EVENT_TAGS);
     this.#renderPlayer(refs.white, headers.White, headers.WhiteElo);
     this.#renderPlayer(refs.black, headers.Black, headers.BlackElo);

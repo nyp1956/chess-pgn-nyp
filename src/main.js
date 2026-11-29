@@ -1,5 +1,6 @@
+import { ChessBoard } from 'chess-board-nyp';
 import PgnViewer from './PgnViewer.js';
-import { translate } from './i18n.js';
+import { detectLocale, translate } from './i18n.js';
 import './styles/page.scss';
 
 const SAMPLE_PGN = `[Event "Eksempelturnering"]
@@ -16,7 +17,12 @@ const SAMPLE_PGN = `[Event "Eksempelturnering"]
 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 {Morphy-forsvaret} 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O (8... Na5 9. Bc2 c5) 9. h3 Nb8 10. d4 Nbd7 1-0`;
 
 const root = document.querySelector('#pgn-root');
-const viewer = new PgnViewer(root);
+const boardRoot = document.querySelector('#board-root');
+const locale = detectLocale();
+// The page owns the board: the viewer shows and reads it, but never creates one.
+const board = new ChessBoard(boardRoot, { locale, controls: true, promotion: 'ask' });
+const viewer = new PgnViewer(root, { board, details: true, locale });
+board.element.addEventListener('chessboard:change', (event) => viewer.handleBoardChange(event.detail));
 
 const languageInput = document.querySelector('#language');
 const fileInput = document.querySelector('#pgn-file');
@@ -51,6 +57,7 @@ languageInput.value = viewer.locale;
 translatePage(viewer.locale);
 languageInput.addEventListener('change', () => {
   viewer.setLocale(languageInput.value);
+  board.configure({ locale: viewer.locale });
   translatePage(viewer.locale);
   clearError();
 });

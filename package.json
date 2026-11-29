@@ -1,9 +1,9 @@
 {
   "name": "chess-pgn-nyp",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "PGN-visning med header, trækliste og varianter. Bruger chess-board-nyp til brættet.",
+  "description": "PGN-visning med header, trækliste og varianter. Brættet leveres af siden (fx chess-board-nyp).",
   "exports": {
     ".": "./src/PgnViewer.js",
     "./src/*": "./src/*"
@@ -16,10 +16,10 @@
     "release:minor": "git pull && npm version minor -m \"chore: release %s\" && git push --follow-tags"
   },
   "dependencies": {
-    "chess-board-nyp": "file:../chess-board-nyp",
     "chess.js": "^1.4.0"
   },
   "devDependencies": {
+    "chess-board-nyp": "file:../chess-board-nyp",
     "sass": "^1.89.0",
     "vite": "^8.3.8"
   }
