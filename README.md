@@ -13,7 +13,7 @@ npm test        # parser tests
 
 ## Usage
 
-Install it from another project by pointing npm at this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel reuses the `chess-game-controls` classes from chess-board-nyp's stylesheet, so the page must load chess-board-nyp's styles (importing `chess-board-nyp` does this), or provide equivalent styles when it uses another board.
+Install it from another project by pointing npm at this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
 
 ```js
 import PgnViewer from 'chess-pgn-nyp';
@@ -51,8 +51,6 @@ The viewer dispatches a `pgnchange` event on `viewer.element` when the user adds
 
 When a move in the move list is clicked, the viewer sets the position on its board and dispatches a bubbling `pgnnavigate` event on `viewer.element` with `event.detail` of `line`, `ply` and `fen`. A page can use it to update its own state (e.g. the selected move).
 
-Moves can have an `evaluation` string (e.g. `'+0.35'`). It is shown as a small muted value after the move in the move list.
-
 ### Header and details
 
 Pass `details: true` to also show the header (players, event, opening), the settings and the result. Without it, only the move list is shown. For a game the page builds itself, give the game data to `setMainLine()` as PGN tag names and the result:
@@ -86,7 +84,7 @@ Supported languages are Danish (`da`) and English (`en`). The language is an app
 
 - `src/i18n.js` – translations (da/en), `detectLocale` and `translate`.
 - `src/pgn.js` – PGN parser (`parsePgn`, `parseMoveText`). Pure logic, no DOM. Error messages follow `locale`.
-- `src/PgnViewer.js` – shows headers and the move list. The header shows Event/Site/Date/Round, players, Opening/ECO/Date/Eval and Result. Opening, ECO and Eval are read from the PGN file, and empty fields are hidden. Extra tags are shown behind the "Show more tags" button, with names translated to the current language (for example "Hvid FIDE-id" in Danish) for the common tags. Unknown tags are shown with their PGN name. The icon before the game in the move list shows the start position. The board is given in `options.board`.
+- `src/PgnViewer.js` – shows headers and the move list. The header shows Event/Site/Date/Round, players, Opening/ECO/Date/Eval and Result. Opening, ECO, Date and Eval are read from the PGN file, and empty fields are hidden. Eval is coloured green when it is positive, red when it is negative and neutral at 0. Extra tags are shown behind the "Show more tags" button, with names translated to the current language (for example "Hvid FIDE-id" in Danish) for the common tags. Unknown tags are shown with their PGN name. The icon before the game in the move list shows the start position. The board is given in `options.board`.
 - `src/styles/pgn-viewer.scss` – styling for the viewer, ported from `chessworkspace/frontend/src/styles/main.scss`. Element selectors (`button`, `label`, `input`, …) are scoped with `:where(.pgn-app, .pgn-viewer)`, so they do not affect the host page.
 - `src/styles/page.scss` – page-level styling (`body`, `*`, `h1`/`h2`) for the demo page only; it is imported by `src/main.js`, not by the package entry point.
 - `src/styles/_tokens.scss` – colour variables shared by the stylesheets.

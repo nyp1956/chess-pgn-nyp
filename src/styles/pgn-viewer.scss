@@ -132,12 +132,103 @@
 
 .pgn-viewer__select[hidden] { display: none; }
 
-// The text size slider sits in the gear panel. The board's panel styles give inputs a 15px width, so it is overridden here.
-.pgn-viewer__settings .chess-game-controls__panel input[type="range"],
-.pgn-viewer__settings .chess-game-controls__panel select {
-  width: 100%;
+// The gear button sits at the right of the title row and its panel opens downward. Styled here, so the viewer
+// does not depend on chess-board-nyp's stylesheet.
+.pgn-viewer__settings {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
   min-width: 0;
-  min-height: 0;
+  margin-left: auto;
+}
+
+.pgn-viewer__settings-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fbf7f1;
+  color: #5a4630;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker { display: none; }
+  &:hover { background: #f0e4d2; }
+  &:focus-visible { outline: 2px solid #b9783c; outline-offset: 2px; }
+}
+
+.pgn-viewer__icon {
+  width: 60%;
+  height: 60%;
+  flex: none;
+}
+
+.pgn-viewer__settings-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  min-width: 260px;
+  max-height: calc(100vh - 16px);
+  gap: 10px;
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid $line;
+  background: #f4f1e9;
+  box-shadow: 0 16px 32px rgba(23, 33, 31, 0.18);
+
+  label {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    color: $muted;
+    font-size: 0.64rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .pgn-viewer__check {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    text-align: left;
+  }
+
+  select {
+    width: 100%;
+    min-width: 0;
+    padding: 0 7px;
+    border: 1px solid $line;
+    color: $ink;
+    background: #fffdf8;
+    font: inherit;
+    font-size: 0.74rem;
+  }
+
+  input {
+    flex: 0 0 15px;
+    width: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    margin: 0;
+    padding: 0;
+    accent-color: $teal;
+  }
+
+  input[type='range'] {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
 }
 
 .pgn-viewer__game-detail {
@@ -170,24 +261,6 @@
 
 .pgn-viewer__game-detail-titlebar .pgn-viewer__game-detail-event { min-width: 0; margin: 0; }
 .pgn-viewer__game-detail-titlebar .pgn-viewer__game-detail-event:empty { display: none; }
-
-// The gear and panel reuse the board's settings classes (chess-game-controls.css). Here the gear sits at the
-// right of the title row and the panel opens downward, aligned to its right edge.
-.pgn-viewer__game-detail-titlebar .pgn-viewer__settings {
-  flex: 0 0 auto;
-  width: 40px;
-  margin-left: auto;
-}
-
-.pgn-viewer__game-detail-titlebar .pgn-viewer__settings > .chess-game-controls__summary { width: 100%; }
-
-.pgn-viewer__game-detail-titlebar .pgn-viewer__settings .chess-game-controls__panel {
-  top: calc(100% + 8px);
-  right: 0;
-  bottom: auto;
-  left: auto;
-  min-width: 260px;
-}
 
 .pgn-viewer__game-detail-event:empty,
 .pgn-viewer__game-detail-result:empty { display: none; }
@@ -272,7 +345,6 @@
 .pgn-viewer__move-row > .pgn-viewer__move-chip:first-of-type { font-size: calc(0.78rem * var(--text-scale)); color: $muted; }
 .pgn-viewer__move-chip:hover, .pgn-viewer__move-chip:focus-visible { color: $teal; background: transparent; text-decoration: underline; }
 .pgn-viewer__move-chip.is-selected { color: $teal; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.pgn-viewer__move-eval { margin-left: 4px; color: $muted; font-size: .68em; font-weight: 400; }
 
 @media (max-width: 800px) {
   .pgn-app__viewer { grid-template-columns: minmax(0, 1fr); }

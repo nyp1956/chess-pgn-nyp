@@ -8,13 +8,20 @@ const OPENING_TAGS = ['Opening', 'ECO', 'Date', 'Eval'];
 const SHOWN_TAGS = new Set([...EVENT_TAGS, ...OPENING_TAGS, 'White', 'Black', 'WhiteElo', 'BlackElo', 'Result', 'FEN', 'SetUp']);
 const CHESS_BOARD_ICON = '<svg class="svg-inline--fa fa-chess-board" aria-hidden="true" focusable="false" viewBox="0 0 448 512"><path fill="currentColor" d="M64 32C28.7 32 0 60.7 0 96V416C0 451.3 28.7 480 64 480H384C419.3 480 448 451.3 448 416V96C448 60.7 419.3 32 384 32H64ZM128 96V160H192V96H256V160H320V96H384V160H320V224H384V288H320V352H384V416H320V352H256V416H192V352H128V416H64V352H128V288H64V224H128V160H64V96H128ZM192 224H256V160H192V224ZM192 288V224H128V288H192ZM256 288H192V352H256V288ZM256 288H320V224H256V288Z"></path></svg>';
 // Same gear as the board's settings button.
-const SETTINGS_ICON = '<svg class="chess-game-controls__icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.3 1.2 241.5 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 0 0 0 160z"></path></svg>';
+const SETTINGS_ICON = '<svg class="pgn-viewer__icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.3 1.2 241.5 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 0 0 0 160z"></path></svg>';
 
 // PGN uses "?" and "????.??.??" for unknown values, so those count as missing.
 const hasValue = (value) => typeof value === 'string' && /[^?.\s]/.test(value);
 
 function joinKnown(headers, keys, separator = ' / ') {
   return keys.filter((key) => hasValue(headers[key])).map((key) => headers[key]).join(separator);
+}
+
+// The sign of a PGN Eval tag such as '+0.35', '-0,4' or '0.00'; text that is not a number is neutral.
+function pgnEvaluation(text) {
+  if (!hasValue(text)) return null;
+  const value = Number.parseFloat(text.replace(',', '.'));
+  return { text, sign: Math.sign(value) || 0 };
 }
 
 function el(tag, className, text) {
@@ -382,11 +389,10 @@ export default class PgnViewer {
     refs.header = el('div', 'pgn-viewer__game-detail-head');
         refs.event = el('p', 'pgn-viewer__game-detail-event');
 
-    // Same markup and classes as the board's settings, so the board's stylesheet gives it the same look.
-    refs.settings = el('details', 'chess-game-controls__settings pgn-viewer__settings');
-        refs.settingsSummary = el('summary', 'chess-game-controls__button chess-game-controls__summary');
+    refs.settings = el('details', 'pgn-viewer__settings');
+        refs.settingsSummary = el('summary', 'pgn-viewer__settings-summary');
     refs.settingsSummary.innerHTML = SETTINGS_ICON;
-        refs.settingsPanel = el('div', 'chess-game-controls__panel');
+        refs.settingsPanel = el('div', 'pgn-viewer__settings-panel');
     refs.settingsPanel.append(
       this.#settingOption('variationList'),
       this.#settingOption('figurine'),
@@ -428,7 +434,7 @@ export default class PgnViewer {
     input.checked = this.#settings[name];
     input.addEventListener('change', () => this.#setSetting(name, input.checked));
     const text = el('span');
-    const label = el('label', 'chess-game-controls__check');
+    const label = el('label', 'pgn-viewer__check');
     label.append(input, ' ', text);
     this.#refs[name] = { input, text };
     return label;
@@ -508,29 +514,27 @@ export default class PgnViewer {
 
   #renderOpening() {
     const { opening, openingSection } = this.#refs;
-    let parts = null;
+    let parts;
     let evaluation = null;
     if (this.#openingSource) {
       const found = this.#databaseOpening();
       parts = [found?.name, found?.eco, ...this.#openingSource.extra];
     } else if (this.#openingLine) {
       ({ texts: parts, evaluation } = this.#openingLine);
+    } else {
+      const headers = this.#game?.headers ?? {};
+      parts = [headers.Opening, headers.ECO, headers.Date];
+      evaluation = pgnEvaluation(headers.Eval);
     }
-    if (parts) {
-      const nodes = parts.filter(hasValue);
-      if (evaluation) {
-        let tone = 'neutral';
-        if (evaluation.sign > 0) tone = 'positive';
-        else if (evaluation.sign < 0) tone = 'negative';
-        nodes.push(el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
-      }
-      opening.replaceChildren(...nodes.flatMap((part, index) => (index ? [' / ', part] : [part])));
-      openingSection.hidden = nodes.length === 0;
-      return;
+    const nodes = parts.filter(hasValue);
+    if (evaluation) {
+      let tone = 'neutral';
+      if (evaluation.sign > 0) tone = 'positive';
+      else if (evaluation.sign < 0) tone = 'negative';
+      nodes.push(el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
     }
-    const staticOpening = joinKnown(this.#game?.headers ?? {}, OPENING_TAGS);
-    opening.textContent = staticOpening;
-    openingSection.hidden = !staticOpening;
+    opening.replaceChildren(...nodes.flatMap((part, index) => (index ? [' / ', part] : [part])));
+    openingSection.hidden = nodes.length === 0;
   }
 
   #renderExtraTags() {
@@ -649,7 +653,7 @@ export default class PgnViewer {
       container.append(el('span', 'pgn-viewer__move-number', `${move.moveNumber}...`));
     }
     const display = toLocaleSan(move.san, this.#locale, { figurine: this.#settings.figurine, color: move.color });
-    container.append(this.#chip(line, index + 1, display, move.evaluation ?? null), ' ');
+    container.append(this.#chip(line, index + 1, display), ' ');
   }
 
   #renderVariations(variations, container) {
@@ -662,11 +666,9 @@ export default class PgnViewer {
     });
   }
 
-  // evaluation is optional text (set by the page) shown after the move in smaller type.
-  #chip(line, ply, label, evaluation = null) {
+  #chip(line, ply, label) {
     const button = el('button', 'pgn-viewer__move-chip', label);
     button.type = 'button';
-    if (evaluation) button.append(el('small', 'pgn-viewer__move-eval', evaluation));
     const selected = line === this.#line && ply === this.#ply;
     button.classList.toggle('is-selected', selected);
     button.setAttribute('aria-pressed', String(selected));
