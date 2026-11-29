@@ -48,7 +48,7 @@ const FONT_FAMILIES = {
   mono: 'Consolas, "Courier New", monospace',
 };
 const isFontFamily = (value) => Object.hasOwn(FONT_FAMILIES, value);
-const DEFAULT_SETTINGS = { variationList: false, figurine: true, textScale: TEXT_SCALE.default, fontFamily: 'default' };
+const DEFAULT_SETTINGS = { variationList: false, figurine: true, evaluation: true, textScale: TEXT_SCALE.default, fontFamily: 'default' };
 
 const isTextScale = (value) => Number.isInteger(value)
   && value >= TEXT_SCALE.min
@@ -61,6 +61,7 @@ function loadSettings() {
     return {
       variationList: saved.variationList === true,
       figurine: saved.figurine !== false,
+      evaluation: saved.evaluation !== false,
       textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
       fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
     };
@@ -364,6 +365,7 @@ export default class PgnViewer {
     this.#refs.settingsSummary.title = this.#t('settings.open');
     this.#refs.variationList.text.textContent = this.#t('settings.variations');
     this.#refs.figurine.text.textContent = this.#t('settings.figurine');
+    this.#refs.evaluation.text.textContent = this.#t('settings.evaluation');
     this.#refs.textScale.text.textContent = this.#t('settings.textSize');
     this.#refs.fontFamily.text.textContent = this.#t('settings.font');
     this.#refs.fontFamily.select.querySelectorAll('option').forEach((option) => {
@@ -408,6 +410,7 @@ export default class PgnViewer {
     refs.settingsPanel.append(
       this.#settingOption('variationList'),
       this.#settingOption('figurine'),
+      this.#settingOption('evaluation'),
       this.#textScaleOption(),
       this.#fontFamilyOption(),
     );
@@ -524,12 +527,13 @@ export default class PgnViewer {
     return opening;
   }
 
-  // The database evaluation of the shown move in centipawns, or null. Only a main-line move has one; variations and the
-  // start position do not.
+  // The database evaluation of the shown move in centipawns, or null. The main line's start position is 0; variations
+  // have none.
   #databaseCentipawns() {
     const source = this.#openingSource;
-    if (this.#line !== this.#game?.line || !source.evaluationByPly.has(this.#ply)) return null;
-    return source.evaluationByPly.get(this.#ply);
+    if (this.#line !== this.#game?.line) return null;
+    if (this.#ply === 0) return 0;
+    return source.evaluationByPly.get(this.#ply) ?? null;
   }
 
   #renderOpening() {
@@ -549,9 +553,9 @@ export default class PgnViewer {
       parts = [headers.Opening, headers.ECO, headers.Date];
       evaluation = pgnEvaluation(headers.Eval);
     }
-    this.#board.setEvaluation(centipawns);
+    this.#board.setEvaluation(this.#settings.evaluation ? centipawns : null);
     const nodes = parts.filter(hasValue);
-    if (evaluation) {
+    if (evaluation && this.#settings.evaluation) {
       let tone = 'neutral';
       if (evaluation.sign > 0) tone = 'positive';
       else if (evaluation.sign < 0) tone = 'negative';
@@ -586,6 +590,7 @@ export default class PgnViewer {
     this.#settings = { ...this.#settings, [name]: value };
     saveSettings(this.#settings);
     if (this.#game) this.#renderMoves();
+    this.#renderOpening();
   }
 
   // FEN and SetUp are left out: chess.js writes them from each line's own start position.
