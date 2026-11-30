@@ -80,6 +80,32 @@ Supported languages are Danish (`da`) and English (`en`). The language is an app
 - Variations can be typed with Danish or English piece letters, or with figurines, and PGN files are read in either notation.
 - The example in `index.html` has a language selector that calls `setLocale()` and `board.configure()`, and translates the page's own texts.
 
+## Backend configuration
+
+To use `chess-analyse-nyp` for game analysis (optional):
+
+```js
+import { analyserConfig, setAnalyserBaseUrl } from 'chess-pgn-nyp/src/config.js';
+
+// Default: http://localhost:8090
+// Set at runtime: setAnalyserBaseUrl('http://backend:8090');
+```
+
+The `analyserConfig` object has these properties:
+
+- `baseUrl` – URL of the chess-analyse-nyp HTTP API (default: `http://localhost:8090`)
+- `timeoutMs` – request timeout in milliseconds (default: 60000)
+- `defaultDepth` – search depth for position analysis (default: 18)
+- `defaultLanguage` – language for analysis comments: `'en'` or `'da'` (default: `'en'`)
+
+In Vite development, set the env var `VITE_ANALYSE_URL` to override `baseUrl`:
+
+```bash
+VITE_ANALYSE_URL=http://your-server:8090 npm run dev
+```
+
+The `baseUrl` is also saved to `localStorage`, so changes persist across page reloads.
+
 ## Project structure
 
 - `src/i18n.js` – translations (da/en), `detectLocale` and `translate`.
