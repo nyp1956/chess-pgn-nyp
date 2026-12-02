@@ -410,9 +410,14 @@ export default class PgnViewer {
     if (this.#game) this.#refs.select.value = String(this.#games.indexOf(this.#game));
   }
 
+  // The header stays visible without a game, so the settings gear in its title row is shown. Only the game details hide.
   #renderEmpty() {
-    this.#refs.header.hidden = true;
-    this.#refs.moves.replaceChildren(el('p', 'pgn-viewer__game-detail-empty', this.#t('viewer.empty')));
+    const refs = this.#refs;
+    refs.playerSection.hidden = true;
+    refs.openingSection.hidden = true;
+    refs.tagsToggle.hidden = true;
+    refs.extraTags.hidden = true;
+    refs.moves.replaceChildren(el('p', 'pgn-viewer__game-detail-empty', this.#t('viewer.empty')));
   }
 
   #buildHeader() {
