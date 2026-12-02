@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "description": "PGN-visning med header, trækliste og varianter. Brættet leveres af siden (fx chess-board-nyp).",
+  "types": "./src/PgnViewer.d.ts",
   "exports": {
-    ".": "./src/PgnViewer.js",
+    ".": {
+      "types": "./src/PgnViewer.d.ts",
+      "default": "./src/PgnViewer.js"
+    },
     "./src/*": "./src/*"
   },
   "scripts": {
