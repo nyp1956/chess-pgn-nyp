@@ -75,7 +75,7 @@ export default class PgnViewer {
   setTextScale(percent: number): void;
   setFontFamily(name: 'default' | 'serif' | 'verdana' | 'mono'): void;
   setFigurine(enabled: boolean): void;
-  setMainLine(line: PgnLine, ply?: number, options?: { headers?: Record<string, string>; result?: string | null }): void;
+  setMainLine(line: PgnLine, ply?: number, options?: { headers?: Record<string, string>; result?: string | null; inProgress?: boolean }): void;
   setOpeningLine(parts?: string[], evaluation?: PgnEvaluation | null): void;
   setOpenings(source?: PgnOpeningSource | null): void;
   loadPgn(text: string): number;

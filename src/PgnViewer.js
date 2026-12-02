@@ -181,8 +181,9 @@ export default class PgnViewer {
 
   // Shows the moves of the page's own game: line is the main line, and its variations are alternatives.
   // headers (PGN tag names, e.g. White, Black, Event) and result fill the header when options.details is set.
-  setMainLine(line, ply = line.moves.length, { headers = {}, result = null } = {}) {
-    this.#game = { headers, result, line };
+  // inProgress: the game is being entered, so a result does not end it and moves after the last move extend the line.
+  setMainLine(line, ply = line.moves.length, { headers = {}, result = null, inProgress = false } = {}) {
+    this.#game = { headers, result, line, inProgress };
     this.#variants = [];
     // The board's Download PGN writes these headers too.
     this.#board.setHeaders(this.#boardHeaders());
@@ -366,6 +367,7 @@ export default class PgnViewer {
   }
 
   #isFinished() {
+    if (this.#game?.inProgress) return false;
     const result = this.#game?.result ?? this.#game?.headers.Result;
     return Boolean(result) && result !== '*';
   }
