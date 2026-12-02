@@ -235,6 +235,11 @@ export default class PgnViewer {
     return this.#board;
   }
 
+  // The settings gear (a <details> element). It starts in the title row; the page may move it to its own menu.
+  get settingsElement() {
+    return this.#refs.settings;
+  }
+
   get games() {
     return this.#games;
   }
@@ -249,6 +254,18 @@ export default class PgnViewer {
     this.#refs.select.hidden = games.length < 2;
     this.showGame(0);
     return games.length;
+  }
+
+  // Starts a new empty game from the start position: the loaded games, variations and header are removed, and the
+  // board is reset. Moves played on the board are recorded in the new game. The settings are kept.
+  clear() {
+    this.#board.reset();
+    this.#games = [];
+    this.#openingLine = null;
+    this.#openingSource = null;
+    this.#renderGameOptions();
+    this.#refs.select.hidden = true;
+    this.setMainLine({ startFen: this.#board.game.fen(), moves: [] });
   }
 
   showGame(index) {

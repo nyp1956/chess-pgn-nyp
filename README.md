@@ -35,6 +35,8 @@ viewer.setFontFamily('serif');    // 'default', 'serif', 'verdana' or 'mono'; re
 viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers are also written to the board's Download PGN, and headers and result are shown with options.details
 viewer.setOpeningLine(['Ruy Lopez', 'C84'], { text: '+0,4', sign: 1 }); // opening line in the header (options.details); no arguments shows the PGN's Opening tags again
 viewer.setFigurine(true);         // figurine (♘) or letter (N) piece symbols; not saved in the browser
+viewer.clear();                   // starts a new empty game from the start position; games, variations and header are removed, and moves played on the board are recorded in it
+viewer.settingsElement;           // the gear panel (in the title row); the page may move it, as the demo page does to its mini menu
 viewer.board;                     // the board passed in options.board
 viewer.games;                     // parsed games
 ```

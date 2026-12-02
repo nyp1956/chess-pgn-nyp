@@ -69,6 +69,22 @@
 
 .pgn-app { padding: 40px 0 34px; }
 
+// The mini menu: the clear button on the left and the viewer's settings gear on the right, like the action row
+// in chess-table-nyp.
+.pgn-app__menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.pgn-app__menu-settings {
+  display: flex;
+  margin-left: auto;
+}
+
+.pgn-app__menu-settings .pgn-viewer__settings { width: 56px; }
+
 .pgn-app__load,
 .pgn-app__variant {
   max-width: 760px;

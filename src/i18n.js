@@ -9,6 +9,8 @@ export const MESSAGES = {
   da: {
     'app.topbar': 'PGN-visning',
     'app.language': 'Sprog',
+    'menu.label': 'Menu',
+    'menu.clear': 'Ryd',
     'load.label': 'Indlæs PGN',
     'load.file': 'PGN-fil',
     'load.width': 'Brætbredde',
@@ -91,6 +93,8 @@ export const MESSAGES = {
   en: {
     'app.topbar': 'PGN viewer',
     'app.language': 'Language',
+    'menu.label': 'Menu',
+    'menu.clear': 'Clear',
     'load.label': 'Load PGN',
     'load.file': 'PGN file',
     'load.width': 'Board width',

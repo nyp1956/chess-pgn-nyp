@@ -23,6 +23,8 @@ const locale = detectLocale();
 const board = new ChessBoard(boardRoot, { locale, controls: true, promotion: 'ask' });
 const viewer = new PgnViewer(root, { board, details: true, locale });
 board.element.addEventListener('chessboard:change', (event) => viewer.handleBoardChange(event.detail));
+// The settings gear is shown in the page's mini menu, to the right of the clear button.
+document.querySelector('#menu-settings').append(viewer.settingsElement);
 
 const languageInput = document.querySelector('#language');
 const fileInput = document.querySelector('#pgn-file');
@@ -90,6 +92,13 @@ document.querySelector('#load-text').addEventListener('click', () => load(textIn
 document.querySelector('#load-sample').addEventListener('click', () => {
   textInput.value = SAMPLE_PGN;
   load(SAMPLE_PGN);
+});
+document.querySelector('#clear-game').addEventListener('click', () => {
+  viewer.clear();
+  fileInput.value = '';
+  textInput.value = '';
+  variantInput.value = '';
+  clearError();
 });
 
 // The board's width comes from its parent column, so the slider only sets that column's width.
