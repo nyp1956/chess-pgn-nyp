@@ -85,6 +85,7 @@ function containsLine(line, target) {
 }
 
 export { NAGS };
+export { createEditBar } from './EditBar.js';
 
 export default class PgnViewer {
   #games = [];

@@ -74,6 +74,21 @@ export interface PgnNavigateDetail {
   fen: string;
 }
 
+export interface EditBarOptions {
+  viewer: PgnViewer;
+  isEditable: () => boolean;
+}
+
+export interface EditBar {
+  readonly element: HTMLElement;
+  refresh(): void;
+  handleBoardChange(detail: { reason: string; ply?: number }): void;
+}
+
+// Delete, comment and NAG controls for the viewer. Add its element above the move list. The page must still forward
+// the board's chessboard:change detail to handleBoardChange(), since the viewer does not see the board's moves.
+export function createEditBar(options: EditBarOptions): EditBar;
+
 export default class PgnViewer {
   constructor(container: HTMLElement, options: PgnViewerOptions);
 

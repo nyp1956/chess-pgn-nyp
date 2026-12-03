@@ -1,0 +1,83 @@
+.pgn-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+
+.pgn-edit__buttons,
+.pgn-edit__comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// .pgn-edit's display would otherwise override the hidden attribute: the bar is hidden until a game exists
+.pgn-edit[hidden] {
+  display: none;
+}
+
+.pgn-edit button:disabled,
+.pgn-edit select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pgn-edit select {
+  box-sizing: border-box;
+  height: 35px;
+  min-width: 120px;
+  padding: 0 8px;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fff;
+  color: #5a4630;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.pgn-edit__comment {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// .pgn-edit__comment's display would otherwise override the hidden attribute
+.pgn-edit__comment[hidden] {
+  display: none;
+}
+
+.pgn-edit__comment textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+// Same look as the viewer's gear button, which is 56px wide and 8:5 high
+.pgn-edit button {
+  box-sizing: border-box;
+  height: 35px;
+  min-width: 56px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fbf7f1;
+  color: #5a4630;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:hover { background: #f0e4d2; }
+  &:focus-visible { outline: 2px solid #b9783c; outline-offset: 2px; }
+}

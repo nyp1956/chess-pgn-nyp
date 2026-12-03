@@ -13,7 +13,7 @@ npm test        # parser tests
 
 ## Usage
 
-Install it from another project by pointing npm at this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
+Install it from GitHub in another project: `npm install github:nyp1956/chess-pgn-nyp`. You can also point npm at a local copy of this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
 
 ```js
 import PgnViewer from 'chess-pgn-nyp';
@@ -47,6 +47,8 @@ viewer.settingsElement;           // the gear panel (in the title row); the page
 viewer.board;                     // the board passed in options.board
 viewer.games;                     // parsed games
 ```
+
+`createEditBar({ viewer, isEditable })` (exported from `chess-pgn-nyp`) gives the edit menu under the viewer's title: delete moves after the shown position, comment, and move and position NAG selects. It returns `{ element, refresh, handleBoardChange }`. Insert `element` before the move list, e.g. `viewer.element.querySelector('.pgn-viewer__move-list').before(bar.element)`, and call `bar.handleBoardChange(event.detail)` from the board's `chessboard:change` listener instead of `viewer.handleBoardChange()`. `isEditable()` decides whether the bar is shown; `refresh()` updates it after changes made outside the bar.
 
 `options.board` is required: the viewer shows and reads the board it is given, but never creates one. The page must forward the board's `chessboard:change` event detail to `handleBoardChange({ reason, ply })`: a `'navigate'` shows that ply in the move list, and a `'move'` is recorded in the line.
 
@@ -123,6 +125,7 @@ The `baseUrl` is also saved to `localStorage`, so changes persist across page re
 - `src/pgn.js` – PGN parser (`parsePgn`, `parseMoveText`). Pure logic, no DOM. Error messages follow `locale`.
 - `src/PgnViewer.js` – shows headers and the move list. The header shows Event/Site/Date/Round, players, Opening/ECO/Date/Eval and Result. Opening, ECO, Date and Eval are read from the PGN file, and empty fields are hidden. Eval is coloured green when it is positive, red when it is negative and neutral at 0. Extra tags are shown behind the "Show more tags" button, with names translated to the current language (for example "Hvid FIDE-id" in Danish) for the common tags. Unknown tags are shown with their PGN name. The icon before the game in the move list shows the start position. The board is given in `options.board`.
 - `src/styles/pgn-viewer.scss` – styling for the viewer, ported from `chessworkspace/frontend/src/styles/main.scss`. Element selectors (`button`, `label`, `input`, …) are scoped with `:where(.pgn-app, .pgn-viewer)`, so they do not affect the host page.
+- `src/EditBar.js` – the edit menu (`createEditBar`): delete moves, comment, and move/position NAG selects. Styled by `src/styles/edit-bar.scss`.
 - `src/styles/page.scss` – page-level styling (`body`, `*`, `h1`/`h2`) for the demo page only; it is imported by `src/main.js`, not by the package entry point.
 - `src/styles/_tokens.scss` – colour variables shared by the stylesheets.
 - `src/main.js` – setup of the demo page: creates the board (`chess-board-nyp`, a devDependency used only by the demo), passes it to the viewer, example PGN, file selection and the variation form.
