@@ -194,6 +194,12 @@ export default class PgnViewer {
     this.showLine(line, ply);
   }
 
+  // The game as PGN with its headers, comments, NAGs and variations, for saving. Returns null when no game is shown.
+  getPgn() {
+    if (!this.#game) return null;
+    return formatPgn(this.#shownLine(), this.#boardHeaders(), this.#game.result ?? '*');
+  }
+
   // Shows the page's own opening line in the header instead of the PGN's Opening tags (options.details only).
   // parts are texts such as name, ECO and date, joined with " / ". evaluation is { text, sign } or null.
   // Call with no arguments to show the PGN's Opening tags again.
@@ -713,9 +719,13 @@ export default class PgnViewer {
   // line is written, so a variation typed on the board is included. Returns null when no game is shown.
   #pgnText(headers) {
     if (!this.#game) return null;
-    const line = [this.#game.line, ...this.#variants].find((root) => containsLine(root, this.#line)) ?? this.#game.line;
     const result = this.#game.inProgress ? '*' : (this.#game.result ?? this.#game.headers.Result ?? '*');
-    return formatPgn(line, headers, result);
+    return formatPgn(this.#shownLine(), headers, result);
+  }
+
+  // The line that holds the shown position: the game's main line or a variation typed on the board.
+  #shownLine() {
+    return [this.#game.line, ...this.#variants].find((root) => containsLine(root, this.#line)) ?? this.#game.line;
   }
 
   #showStart() {

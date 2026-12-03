@@ -97,6 +97,7 @@ export default class PgnViewer {
   setOpeningLine(parts?: string[], evaluation?: PgnEvaluation | null): void;
   setOpenings(source?: PgnOpeningSource | null): void;
   loadPgn(text: string): number;
+  getPgn(): string;
   clear(): void;
   showGame(index: number): void;
   showLine(line: PgnLine, ply?: number): void;
