@@ -383,6 +383,21 @@ export default class PgnViewer {
     return added;
   }
 
+  // Sets the move assessment ('move', NAGs 1-6) or the position assessment ('position', NAGs 10, 13-19) of the shown
+  // move; null removes it. Dispatches 'pgnchange' with reason 'nag' when something changed.
+  setNag(group, nag) {
+    const valid = nag === null ? ['move', 'position'].includes(group) : NAGS.some((entry) => entry.nag === nag && entry.group === group);
+    if (!valid) throw new RangeError(this.#t('error.nag', { nag: nag ?? group }));
+    const move = this.#shownMove();
+    if (!move) return;
+
+    const current = move.nags ?? [];
+    if ((current.find((existing) => nagGroup(existing) === group) ?? null) === nag) return;
+    const next = current.filter((existing) => nagGroup(existing) !== group);
+    if (nag !== null) next.push(nag);
+    this.#setNags(move, next);
+  }
+
   // Removes all NAGs from the shown move. Dispatches 'pgnchange' with reason 'nag' when the move had any.
   clearNags() {
     const move = this.#shownMove();

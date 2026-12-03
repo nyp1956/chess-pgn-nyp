@@ -104,6 +104,7 @@ export default class PgnViewer {
   deleteMovesAfterPosition(): number;
   setComment(text: string): void;
   toggleNag(nag: number): boolean;
+  setNag(group: 'move' | 'position', nag: number | null): void;
   clearNags(): void;
   handleBoardChange(detail: { reason: string; ply?: number }): void;
 }

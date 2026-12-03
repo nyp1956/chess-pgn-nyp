@@ -32,6 +32,7 @@ viewer.addVariant('1. d4 d5 2. c4 (2. Nf3)'); // variation from the board's curr
 viewer.deleteMovesAfterPosition();  // removes the moves after the shown position, with their variations; returns the count
 viewer.setComment('Godt træk');   // comment on the shown position (its move, or the line's comment at the start); empty text removes it; `}` is removed from the text, since it would end the comment in the PGN
 viewer.toggleNag(1);              // NAG on the shown move: adds it, or removes it if the move has it; returns true when added
+viewer.setNag('move', 2);         // sets the move assessment (NAGs 1-6) or the position assessment (10, 13-19); null removes it
 viewer.clearNags();               // removes the NAGs of the shown move
 viewer.comment;                   // the comment of the shown position ('' if none)
 viewer.nags;                      // the NAGs of the shown move ([] if none)
