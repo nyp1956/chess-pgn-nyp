@@ -13,7 +13,7 @@ npm test        # parser tests
 
 ## Usage
 
-Install a release from GitHub in another project: `npm install https://github.com/nyp1956/chess-pgn-nyp/archive/refs/tags/v0.7.0.tar.gz` (the `github:` shorthand makes npm use SSH, which needs a GitHub SSH key). You can also point npm at a local copy of this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
+Install a release from GitHub in another project: `npm install https://github.com/nyp1956/chess-pgn-nyp/archive/refs/tags/v0.8.0.tar.gz` (the `github:` shorthand makes npm use SSH, which needs a GitHub SSH key). You can also point npm at a local copy of this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
 
 ```js
 import PgnViewer from 'chess-pgn-nyp';
@@ -25,7 +25,7 @@ board.element.addEventListener('chessboard:change', (event) => viewer.handleBoar
 
 viewer.setLocale('en');           // changes the viewer's language at runtime
 board.configure({ locale: 'en' }); // the page sets the board's language itself
-viewer.loadPgn(pgnText);          // loads all games in the text
+viewer.loadPgn(pgnText);          // loads all games in the text; removes the opening line and openings set for the previous game
 viewer.showGame(0);               // selects a game (index)
 viewer.showLine(line, ply);       // shows a line from parsing; ply is the move that should be current
 viewer.addVariant('1. d4 d5 2. c4 (2. Nf3)'); // variation from the board's current position
@@ -52,6 +52,7 @@ viewer.games;                     // parsed games
 
 `createNewGameForm({ onSubmit, locale })` (exported from `chess-pgn-nyp`) gives a form for the game's headers (PGN tags): the seven roster tags, EventDate, and custom tags. It returns `{ element, open, close, setLocale }`. `open(headers)` fills the form from existing headers, or starts a new game with today's date when called without headers. Submitting validates the custom tags and calls `onSubmit(headers)`; empty roster values are written as `?`. `isCompleteRoster(headers)` tells whether the roster is complete and a result is set, which is the rule for saving a game. The form's labels are translated (da/en) and follow `locale`, also after `setLocale()`.
 
+`createStudyMenu({ viewer, onSave })` (exported from `chess-pgn-nyp`) gives the whole study menu above a viewer: "Nyt parti" (starts an empty game), "Rediger header" (opens the header form), "Gem" (saves), a status text, and the viewer's settings gear. It returns `{ element, newGame, showSavedGame, isEditable }`. Add `element` above the viewer, e.g. `viewer.element.before(menu.element)`, and call `showSavedGame(pgn)` to show a saved game (it loads the PGN, hides "Gem" and disables "Rediger header"; set the openings after it). `onSave({ pgn, gameId })` receives the PGN; `gameId` is `null` for a new game and the id from an earlier save otherwise. It returns a promise for the saved game's id, and rejects with an `Error` whose message is shown in the status text when saving fails. The menu dispatches `studygamechange` on `element` when a new game starts or a saved game is shown, which is where the page refreshes an edit bar from `isEditable()`. The labels are translated (da/en) and follow the viewer's `locale`.
 `options.board` is required: the viewer shows and reads the board it is given, but never creates one. The page must forward the board's `chessboard:change` event detail to `handleBoardChange({ reason, ply })`: a `'navigate'` shows that ply in the move list, and a `'move'` is recorded in the line.
 
 The page controls the size. In the demo, `#pgn-root` is a two-column grid: the board in `#board-root` fills the column whose width is set with the CSS variable `--board-column` (the demo in `src/main.js` sets it), and the viewer is in the other column. The text size is set with `setTextScale()` and is not changed by the board's own labels. The font is set with `setFontFamily()` and applies to the viewer's text.
@@ -129,6 +130,7 @@ The `baseUrl` is also saved to `localStorage`, so changes persist across page re
 - `src/styles/pgn-viewer.scss` – styling for the viewer, ported from `chessworkspace/frontend/src/styles/main.scss`. Element selectors (`button`, `label`, `input`, …) are scoped with `:where(.pgn-app, .pgn-viewer)`, so they do not affect the host page.
 - `src/EditBar.js` – the edit menu (`createEditBar`): delete moves, comment, and move/position NAG selects. Styled by `src/styles/edit-bar.scss`.
 - `src/NewGameForm.js` – the game header form (`createNewGameForm`) and `isCompleteRoster`. Styled by `src/styles/new-game-form.scss`.
+- `src/StudyMenu.js` – the study menu (`createStudyMenu`): new game, header form, save, status and settings. Styled by `src/styles/study-menu.scss`.
 - `src/styles/page.scss` – page-level styling (`body`, `*`, `h1`/`h2`) for the demo page only; it is imported by `src/main.js`, not by the package entry point.
 - `src/styles/_tokens.scss` – colour variables shared by the stylesheets.
 - `src/main.js` – setup of the demo page: creates the board (`chess-board-nyp`, a devDependency used only by the demo), passes it to the viewer, example PGN, file selection and the variation form.

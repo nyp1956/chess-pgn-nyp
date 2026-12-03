@@ -110,6 +110,13 @@ export const MESSAGES = {
     'form.errorName': 'Angiv et tagnavn, eller fjern rækken.',
     'form.errorTagName': '"{name}" må kun indeholde bogstaver, tal og _.',
     'form.errorDuplicate': '{name} findes allerede.',
+    'study.label': 'Partimenu',
+    'study.newGame': 'Nyt parti',
+    'study.editHeader': 'Rediger header',
+    'study.save': 'Gem',
+    'study.saving': 'Gemmer parti...',
+    'study.saved': 'Partiet er gemt.',
+    'study.saveFailed': 'Partiet kunne ikke gemmes.',
   },
   en: {
     'app.topbar': 'PGN viewer',
@@ -215,6 +222,13 @@ export const MESSAGES = {
     'form.errorName': 'Enter a tag name, or remove the row.',
     'form.errorTagName': '"{name}" may only contain letters, digits and _.',
     'form.errorDuplicate': '{name} already exists.',
+    'study.label': 'Game menu',
+    'study.newGame': 'New game',
+    'study.editHeader': 'Edit header',
+    'study.save': 'Save',
+    'study.saving': 'Saving game...',
+    'study.saved': 'Game saved.',
+    'study.saveFailed': 'The game could not be saved.',
   },
 };
 

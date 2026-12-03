@@ -107,6 +107,23 @@ export function isCompleteRoster(headers: Record<string, string>): boolean;
 // Form for the game's headers. Add its element where the page wants it; onSubmit receives the headers.
 export function createNewGameForm(options: NewGameFormOptions): NewGameForm;
 
+export interface StudyMenuOptions {
+  viewer: PgnViewer;
+  onSave: (save: { pgn: string; gameId: number | null }) => Promise<number>;
+}
+
+export interface StudyMenu {
+  readonly element: HTMLElement;
+  newGame(): void;
+  showSavedGame(pgn: string): void;
+  isEditable(): boolean;
+}
+
+// Menu for entering a new game: "Nyt parti", the header form, "Gem" and the viewer's settings. Add its element above
+// the viewer. onSave receives the PGN and the saved game's id (null for a new game); it rejects with an Error whose
+// message is shown when saving fails. Dispatches 'studygamechange' when a new game starts or a saved game is shown.
+export function createStudyMenu(options: StudyMenuOptions): StudyMenu;
+
 export default class PgnViewer {
   constructor(container: HTMLElement, options: PgnViewerOptions);
 

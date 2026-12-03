@@ -87,6 +87,7 @@ function containsLine(line, target) {
 export { NAGS };
 export { createEditBar } from './EditBar.js';
 export { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
+export { createStudyMenu } from './StudyMenu.js';
 
 export default class PgnViewer {
   #games = [];
@@ -272,12 +273,15 @@ export default class PgnViewer {
     return this.#games;
   }
 
-  // Parses PGN text, shows the first game and returns the number of games.
+  // Parses PGN text, shows the first game and returns the number of games. The opening line and database openings
+  // set for the previous game are removed; call setOpenings() or setOpeningLine() again after loading.
   loadPgn(text) {
     const games = parsePgn(text, { locale: this.#locale });
     if (games.length === 0) throw new Error(this.#t('error.noGames'));
     this.#games = games;
     this.#variants = [];
+    this.#openingLine = null;
+    this.#openingSource = null;
     this.#renderGameOptions();
     this.#refs.select.hidden = games.length < 2;
     this.showGame(0);

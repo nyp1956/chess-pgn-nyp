@@ -1,0 +1,43 @@
+// Mini-menu over the study viewer: "Nyt parti" and "Rediger header" to the left, the viewer's settings gear to the right
+.pgn-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.pgn-menu__settings {
+  display: flex;
+  margin-left: auto;
+}
+
+.pgn-menu__settings .pgn-viewer__settings {
+  width: 56px;
+}
+
+// Save result next to the study menu buttons; long messages wrap instead of pushing the settings button
+.pgn-menu__status {
+  min-width: 0;
+  font-size: 0.9em;
+}
+
+// Same look as the viewer's gear button, which is 56px wide and 8:5 high
+.pgn-menu button {
+  box-sizing: border-box;
+  height: 35px;
+  min-width: 56px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fbf7f1;
+  color: #5a4630;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:hover { background: #f0e4d2; }
+  &:focus-visible { outline: 2px solid #b9783c; outline-offset: 2px; }
+}
