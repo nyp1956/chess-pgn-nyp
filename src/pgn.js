@@ -4,6 +4,38 @@ import { DEFAULT_LOCALE, fromLocaleSan, translate } from './i18n.js';
 const TAG = /\[\s*(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]/y;
 const RESULTS = new Set(['1-0', '0-1', '1/2-1/2', '*']);
 
+// Standard NAGs: $1-$6 assess the move, $10 and $13-$19 assess the position. Symbols are the ones PGN writes after a move.
+export const NAGS = Object.freeze([
+  { nag: 1, symbol: '!', group: 'move' },
+  { nag: 2, symbol: '?', group: 'move' },
+  { nag: 3, symbol: '!!', group: 'move' },
+  { nag: 4, symbol: '??', group: 'move' },
+  { nag: 5, symbol: '!?', group: 'move' },
+  { nag: 6, symbol: '?!', group: 'move' },
+  { nag: 10, symbol: '=', group: 'position' },
+  { nag: 13, symbol: '∞', group: 'position' },
+  { nag: 14, symbol: '+=', group: 'position' },
+  { nag: 15, symbol: '=+', group: 'position' },
+  { nag: 16, symbol: '±', group: 'position' },
+  { nag: 17, symbol: '∓', group: 'position' },
+  { nag: 18, symbol: '+-', group: 'position' },
+  { nag: 19, symbol: '-+', group: 'position' },
+]);
+
+// A move can have one move assessment and one position assessment, so a new NAG replaces the one of its group.
+export function nagGroup(nag) {
+  if (nag >= 1 && nag <= 6) return 'move';
+  if (nag >= 10 && nag <= 19) return 'position';
+  return null;
+}
+
+// Any NAG number has a text: the standard symbol, or $n as PGN writes it.
+export function nagSymbol(nag) {
+  return NAGS.find((entry) => entry.nag === nag)?.symbol ?? `$${nag}`;
+}
+
+const GLYPH_NAGS = new Map(NAGS.filter((entry) => entry.group === 'move').map((entry) => [entry.symbol, entry.nag]));
+
 function startChess(fen, locale) {
   try {
     return fen ? new Chess(fen) : new Chess();
@@ -12,8 +44,22 @@ function startChess(fen, locale) {
   }
 }
 
+// A comment before the first move of a line belongs to its start position; otherwise it follows the last move.
+function addComment(line, comment) {
+  if (!comment) return;
+  const target = line.moves.at(-1) ?? line;
+  target.comment = target.comment ? `${target.comment} ${comment}` : comment;
+}
+
+function addNag(move, nag) {
+  const group = nagGroup(nag);
+  const kept = (move.nags ?? []).filter((existing) => existing !== nag && (group === null || nagGroup(existing) !== group));
+  move.nags = [...kept, nag];
+}
+
 // Parses a PGN text into games. Each game is { headers, result, line }, where
-// line = { startFen, moves: [{ san, color, moveNumber, fenBefore, variations: [line] }] }.
+// line = { startFen, comment?, moves: [{ san, color, moveNumber, fenBefore, variations: [line], comment?, nags? }] }.
+// comment is the text in braces, and nags are numeric NAGs such as 1 for "!". Both are only set when present.
 // locale only sets the language of error messages.
 export function parsePgn(text, { locale = DEFAULT_LOCALE } = {}) {
   const games = [];
@@ -49,7 +95,9 @@ export function parsePgn(text, { locale = DEFAULT_LOCALE } = {}) {
     } else if (ch === '{') {
       const end = text.indexOf('}', pos);
       if (end === -1) fail('pgn.comment');
+      const comment = text.slice(pos + 1, end).trim();
       pos = end + 1;
+      if (game) addComment(ensureGame().stack.at(-1).line, comment);
     } else if (ch === ';' || (ch === '%' && (pos === 0 || text[pos - 1] === '\n'))) {
       const end = text.indexOf('\n', pos);
       pos = end === -1 ? text.length : end + 1;
@@ -80,7 +128,11 @@ export function parsePgn(text, { locale = DEFAULT_LOCALE } = {}) {
       while (pos < text.length && !/[\s(){}[\];]/.test(text[pos])) pos++;
       const word = text.slice(start, pos);
 
-      if (word.startsWith('$')) continue;
+      if (word.startsWith('$')) {
+        const last = game?.stack?.at(-1).line.moves.at(-1);
+        if (last && /^\$\d+$/.test(word)) addNag(last, Number(word.slice(1)));
+        continue;
+      }
 
       if (RESULTS.has(word)) {
         const current = ensureGame();
@@ -91,7 +143,9 @@ export function parsePgn(text, { locale = DEFAULT_LOCALE } = {}) {
         continue;
       }
 
-      const san = word.replace(/^\d+\.+/, '').replace(/[!?]+$/, '');
+      const token = word.replace(/^\d+\.+/, '');
+      const glyph = token.match(/[!?]+$/)?.[0] ?? '';
+      const san = token.slice(0, token.length - glyph.length);
       if (!san) continue;
 
       const current = ensureGame();
@@ -108,6 +162,7 @@ export function parsePgn(text, { locale = DEFAULT_LOCALE } = {}) {
       } catch {
         fail('pgn.illegalMove', { san, fen: move.fenBefore });
       }
+      if (GLYPH_NAGS.has(glyph)) addNag(move, GLYPH_NAGS.get(glyph));
       line.moves.push(move);
     }
   }

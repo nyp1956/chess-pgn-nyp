@@ -341,6 +341,7 @@
   vertical-align: middle;
 }
 .pgn-viewer__move-label { color: $muted; font-size: calc(0.68rem * var(--text-scale)); letter-spacing: 0.08em; text-transform: uppercase; }
+.pgn-viewer__move-comment { color: $muted; font-style: italic; font-size: calc(0.9rem * var(--text-scale)); white-space: normal; }
 
 .pgn-viewer__move-chip {
   min-height: calc(24px * var(--text-scale));

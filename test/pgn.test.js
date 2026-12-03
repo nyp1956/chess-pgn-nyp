@@ -51,9 +51,19 @@ test('splits multiple games in one file', () => {
   assert.deepEqual(games[1].line.moves.map((m) => m.san), ['d4', 'd5']);
 });
 
-test('line comments and move annotations are ignored', () => {
-  const [game] = parsePgn('1. e4! ; kommentar\n1... e5?!\n% linje\n*');
-  assert.deepEqual(game.line.moves.map((m) => m.san), ['e4', 'e5']);
+test('comments and NAGs are stored on the move they follow', () => {
+  const [sample] = parsePgn(SAMPLE);
+  assert.equal(sample.line.moves[1].comment, 'Klassisk svar');
+  assert.deepEqual(sample.line.moves[3].nags, [1]);
+
+  const [game] = parsePgn('[Event "Test"]\n\n{Indledning} 1. e4! $14 {Kongefløjen} e5?! 2. Nf3 $1 $10 ; kommentar\n*');
+  assert.equal(game.line.comment, 'Indledning');
+  assert.deepEqual(game.line.moves.map((m) => m.san), ['e4', 'e5', 'Nf3']);
+  assert.deepEqual(game.line.moves[0].nags, [1, 14]);
+  assert.equal(game.line.moves[0].comment, 'Kongefløjen');
+  assert.deepEqual(game.line.moves[1].nags, [6]);
+  assert.equal(game.line.moves[1].comment, undefined);
+  assert.deepEqual(game.line.moves[2].nags, [1, 10]);
 });
 
 test('an illegal move reports the move and the position', () => {

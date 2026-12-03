@@ -16,12 +16,26 @@ export interface PgnMove {
   moveNumber: number;
   fenBefore: string;
   variations: PgnLine[];
+  // The text in braces after the move, and its numeric NAGs (e.g. 1 for "!"). Only present when set.
+  comment?: string;
+  nags?: number[];
 }
 
 export interface PgnLine {
   startFen: string;
   moves: PgnMove[];
+  // The text in braces before the first move; the comment of the start position. Only present when set.
+  comment?: string;
 }
+
+// A standard NAG: group 'move' assesses the move ($1-$6), group 'position' assesses the position ($10, $13-$19).
+export interface PgnNag {
+  nag: number;
+  symbol: string;
+  group: 'move' | 'position';
+}
+
+export const NAGS: readonly PgnNag[];
 
 export interface PgnGame {
   headers: Record<string, string>;
@@ -47,7 +61,7 @@ export interface PgnOpeningSource {
 }
 
 export interface PgnChangeDetail {
-  reason: 'move' | 'delete';
+  reason: 'move' | 'delete' | 'comment' | 'nag';
   san: string | null;
   line: PgnLine | null;
   ply: number;
@@ -70,6 +84,10 @@ export default class PgnViewer {
   readonly textScale: number;
   readonly fontFamily: string;
   readonly settingsElement: HTMLElement;
+  readonly ply: number;
+  // The comment and NAGs of the shown position's move (the line's comment at the start position).
+  readonly comment: string;
+  readonly nags: number[];
 
   setLocale(locale: Locale): void;
   setTextScale(percent: number): void;
@@ -84,5 +102,8 @@ export default class PgnViewer {
   showLine(line: PgnLine, ply?: number): void;
   addVariant(text: string): PgnLine;
   deleteMovesAfterPosition(): number;
+  setComment(text: string): void;
+  toggleNag(nag: number): boolean;
+  clearNags(): void;
   handleBoardChange(detail: { reason: string; ply?: number }): void;
 }

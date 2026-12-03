@@ -1,5 +1,5 @@
 import './styles/pgn-viewer.scss';
-import { parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
+import { NAGS, nagGroup, nagSymbol, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
 import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
 
 const EVENT_TAGS = ['Event', 'Site', 'EventDate', 'Round'];
@@ -83,6 +83,8 @@ function containsLine(line, target) {
     || line.moves.some((move) => move.variations.some((variation) => containsLine(variation, target)))
     || (line.endVariations ?? []).some((variation) => containsLine(variation, target));
 }
+
+export { NAGS };
 
 export default class PgnViewer {
   #games = [];
@@ -236,6 +238,21 @@ export default class PgnViewer {
     return this.#board;
   }
 
+  // The shown position: its ply (moves played from the line's start), and the comment and NAGs of the move
+  // that leads to it. At the start position the comment belongs to the line, and there are no NAGs.
+  get ply() {
+    return this.#ply;
+  }
+
+  get comment() {
+    const owner = this.#ply === 0 ? this.#line : this.#shownMove();
+    return owner?.comment ?? '';
+  }
+
+  get nags() {
+    return [...(this.#shownMove()?.nags ?? [])];
+  }
+
   // The settings gear (a <details> element). It starts in the title row; the page may move it to its own menu.
   get settingsElement() {
     return this.#refs.settings;
@@ -334,8 +351,62 @@ export default class PgnViewer {
     return null;
   }
 
+  // Sets the comment of the shown position; empty text removes it. Dispatches 'pgnchange' with reason 'comment'.
+  setComment(text) {
+    const owner = this.#ply === 0 ? this.#line : this.#shownMove();
+    if (!owner) return;
+    // A } would end the comment when the PGN is read again, so it is removed.
+    const comment = String(text ?? '').replaceAll('}', '').trim();
+    if (comment) {
+      owner.comment = comment;
+    } else {
+      delete owner.comment;
+    }
+    this.#renderMoves();
+    this.#emitChange('comment', null);
+  }
+
+  // Adds the NAG to the shown move, or removes it if the move already has it. A move assessment (1-6) replaces the
+  // other move assessment, and a position assessment (10, 13-19) replaces the other one. Returns true if the NAG
+  // is now on the move. At the start position there is no move, so nothing changes and false is returned.
+  // Dispatches 'pgnchange' with reason 'nag' when something changed.
+  toggleNag(nag) {
+    if (!NAGS.some((entry) => entry.nag === nag)) throw new RangeError(this.#t('error.nag', { nag }));
+    const move = this.#shownMove();
+    if (!move) return false;
+
+    const current = move.nags ?? [];
+    const added = !current.includes(nag);
+    const group = nagGroup(nag);
+    const next = added ? [...current.filter((existing) => nagGroup(existing) !== group), nag] : current.filter((existing) => existing !== nag);
+    this.#setNags(move, next);
+    return added;
+  }
+
+  // Removes all NAGs from the shown move. Dispatches 'pgnchange' with reason 'nag' when the move had any.
+  clearNags() {
+    const move = this.#shownMove();
+    if (!move?.nags?.length) return;
+    this.#setNags(move, []);
+  }
+
+  #setNags(move, nags) {
+    if (nags.length > 0) {
+      move.nags = nags;
+    } else {
+      delete move.nags;
+    }
+    this.#renderMoves();
+    this.#emitChange('nag', null);
+  }
+
+  // The move that leads to the shown position, or null at the start of a line.
+  #shownMove() {
+    return this.#ply > 0 ? this.#line.moves[this.#ply - 1] : null;
+  }
+
   // Dispatches 'pgnchange' on the viewer element after the game changes, so the page can save it.
-  // reason is 'move' or 'delete'; san is the move played, or null.
+  // reason is 'move', 'delete', 'comment' or 'nag'; san is the move played, or null.
   #emitChange(reason, san) {
     this.element.dispatchEvent(new CustomEvent('pgnchange', {
       bubbles: true,
@@ -682,6 +753,7 @@ export default class PgnViewer {
     };
 
     current();
+    if (line.comment) block.append(el('span', 'pgn-viewer__move-comment', line.comment), ' ');
     line.moves.forEach((move, index) => {
       this.#appendMove(line, index, current());
       move.variations.forEach((variation) => this.#renderBlocks(variation, depth + 1, container));
@@ -691,6 +763,7 @@ export default class PgnViewer {
   }
 
   #renderLine(line, container) {
+    if (line.comment) container.append(el('span', 'pgn-viewer__move-comment', line.comment), ' ');
     line.moves.forEach((move, index) => {
       this.#appendMove(line, index, container);
       this.#renderVariations(move.variations, container);
@@ -705,9 +778,12 @@ export default class PgnViewer {
     } else if (index === 0 || line.moves[index - 1].variations.length > 0) {
       container.append(el('span', 'pgn-viewer__move-number', `${move.moveNumber}...`));
     }
-    const display = toLocaleSan(move.san, this.#locale, { figurine: this.#settings.figurine, color: move.color });
+    const san = toLocaleSan(move.san, this.#locale, { figurine: this.#settings.figurine, color: move.color });
+    const display = san + (move.nags ?? []).map(nagSymbol).join('');
     container.append(this.#chip(line, index + 1, display), ' ');
+    if (move.comment) container.append(el('span', 'pgn-viewer__move-comment', move.comment), ' ');
   }
+
 
   #renderVariations(variations, container) {
     variations.forEach((variation) => {

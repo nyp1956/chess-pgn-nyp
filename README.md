@@ -30,6 +30,12 @@ viewer.showGame(0);               // selects a game (index)
 viewer.showLine(line, ply);       // shows a line from parsing; ply is the move that should be current
 viewer.addVariant('1. d4 d5 2. c4 (2. Nf3)'); // variation from the board's current position
 viewer.deleteMovesAfterPosition();  // removes the moves after the shown position, with their variations; returns the count
+viewer.setComment('Godt træk');   // comment on the shown position (its move, or the line's comment at the start); empty text removes it; `}` is removed from the text, since it would end the comment in the PGN
+viewer.toggleNag(1);              // NAG on the shown move: adds it, or removes it if the move has it; returns true when added
+viewer.clearNags();               // removes the NAGs of the shown move
+viewer.comment;                   // the comment of the shown position ('' if none)
+viewer.nags;                      // the NAGs of the shown move ([] if none)
+viewer.ply;                       // the shown position (number of moves played from the line's start)
 viewer.setTextScale(120);         // text size in percent (80-160, steps of 10); remembered in the browser
 viewer.setFontFamily('serif');    // 'default', 'serif', 'verdana' or 'mono'; remembered in the browser
 viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers are also written to the board's Download PGN, and headers and result are shown with options.details. A result other than '*' ends the game, so a move after the last move becomes a variation; pass inProgress: true while the game is being entered, so moves extend the line
@@ -49,7 +55,9 @@ The viewer dispatches a `textscalechange` event on `viewer.element` when the tex
 
 Board settings, e.g. the board theme (Brættema) in the board's Settings panel, are changed on the board itself. The page can listen to `chessboard:settingschange` on `board.element` if it needs them.
 
-The viewer dispatches a `pgnchange` event on `viewer.element` when the user adds a move on the board (`reason` `'move'`, `san` is the move) or when `deleteMovesAfterPosition()` is called (`reason` `'delete'`, `san` is `null`). `event.detail` also has `line` (the line shown, which is changed in place), `ply` (the current ply) and `fen` (the board position). The page can use it to save the game.
+The viewer dispatches a `pgnchange` event on `viewer.element` when the user adds a move on the board (`reason` `'move'`, `san` is the move), when `deleteMovesAfterPosition()` is called (`reason` `'delete'`, `san` is `null`), or when a comment or NAG is changed (`reason` `'comment'` or `'nag'`, `san` is `null`). `event.detail` also has `line` (the line shown, which is changed in place), `ply` (the current ply) and `fen` (the board position). The page can use it to save the game.
+
+Comments and NAGs are stored in the line as read from the PGN: `{...}` text after a move is `move.comment`, text before the first move of a line is `line.comment`, and NAGs are `move.nags` (numbers). A `!`, `?`, `!?` or `?!` after a move is read as NAG 1, 2, 5 or 6, and `$n` tokens are read as numbers. `NAGS` (exported from `PgnViewer.js`) lists the standard NAGs with their symbols and groups: `$1`-`$6` assess the move, and `$10`, `$13`-`$19` assess the position. A move has at most one NAG of each group. The move list shows the NAG symbols after the move, and comments in italics.
 
 When a move in the move list is clicked, the viewer sets the position on its board and dispatches a bubbling `pgnnavigate` event on `viewer.element` with `event.detail` of `line`, `ply` and `fen`. A page can use it to update its own state (e.g. the selected move).
 
