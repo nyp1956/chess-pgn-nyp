@@ -180,6 +180,50 @@ export function parseMoveText(text, startFen, { locale } = {}) {
   return game.line;
 }
 
+// Writes a game as PGN text: the headers, then the movetext with comments, NAGs and variations. A move assessment is
+// written after its move (e4!) and the other NAGs as $n, which any PGN reader accepts. result is written as the game's
+// result token, and anything other than 1-0, 0-1, 1/2-1/2 or * is written as *.
+export function formatPgn(line, headers = {}, result = '*') {
+  const token = RESULTS.has(result) ? result : '*';
+  const tags = { ...headers };
+  delete tags.FEN;
+  delete tags.SetUp;
+  if (line.startFen !== new Chess().fen()) {
+    tags.FEN = line.startFen;
+    tags.SetUp = '1';
+  }
+  tags.Result = token;
+  const head = Object.entries(tags).map(([key, value]) => `[${key} "${String(value).replace(/[\\"]/g, '\\$&')}"]`);
+  const tokens = [];
+  writeMoves(line, tokens);
+  tokens.push(token);
+  return `${head.join('\n')}\n\n${tokens.join(' ')}\n`;
+}
+
+// Alternatives after the last move (endVariations) are not written: PGN has no place for them.
+function writeMoves(line, tokens) {
+  if (line.comment) tokens.push(`{${line.comment}}`);
+  let numberNext = true;
+  for (const move of line.moves) {
+    const number = move.color === 'w' ? `${move.moveNumber}.` : (numberNext ? `${move.moveNumber}...` : null);
+    const nags = move.nags ?? [];
+    const suffix = nags.filter((nag) => nagGroup(nag) === 'move').map(nagSymbol).join('');
+    const others = nags.filter((nag) => nagGroup(nag) !== 'move').map((nag) => `$${nag}`);
+    tokens.push([number, `${move.san}${suffix}`, ...others].filter(Boolean).join(' '));
+    numberNext = false;
+    if (move.comment) {
+      tokens.push(`{${move.comment}}`);
+      numberNext = true;
+    }
+    for (const variation of move.variations) {
+      tokens.push('(');
+      writeMoves(variation, tokens);
+      tokens.push(')');
+      numberNext = true;
+    }
+  }
+}
+
 function fenAt(line, ply) {
   const chess = new Chess(line.startFen);
   for (const move of line.moves.slice(0, ply)) chess.move(move.san);

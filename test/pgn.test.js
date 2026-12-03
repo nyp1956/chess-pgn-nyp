@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from '../src/pgn.js';
+import { parsePgn, parseMoveText, formatPgn, recordMove, removeMovesAfter, findBranch } from '../src/pgn.js';
 
 const SAMPLE = `[Event "Testturnering"]
 [White "Hvid, Anna"]
@@ -64,6 +64,23 @@ test('comments and NAGs are stored on the move they follow', () => {
   assert.deepEqual(game.line.moves[1].nags, [6]);
   assert.equal(game.line.moves[1].comment, undefined);
   assert.deepEqual(game.line.moves[2].nags, [1, 10]);
+});
+
+test('formatPgn writes comments, NAGs and variations in PGN form', () => {
+  const [game] = parsePgn('[Event "Test"]\n\n{Indledning} 1. e4! $14 {Kongefløjen} ( 1. d4 d5 ) 1... e5?! 2. Nf3 $1 $10 *');
+  const written = formatPgn(game.line, { Event: 'Test' }, game.result);
+  assert.equal(written.split('\n\n')[1].trim(), '{Indledning} 1. e4! $14 {Kongefløjen} ( 1. d4 d5 ) 1... e5?! 2. Nf3! $10 *');
+});
+
+test('formatPgn output is read back to the same line, also from a FEN start', () => {
+  const fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+  const [game] = parsePgn(`[FEN "${fen}"]\n[SetUp "1"]\n\n2. Nf3 Nc6 ( 2... d6 3. d4 ) 3. Bb5 $18 *`);
+  const written = formatPgn(game.line, { Event: 'Test', FEN: 'ignored' }, '1-0');
+  assert.match(written, /\[FEN "rnbqkbnr/);
+  assert.match(written, /\[Result "1-0"\]/);
+  const [again] = parsePgn(written);
+  assert.deepEqual(again.line, game.line);
+  assert.equal(again.result, '1-0');
 });
 
 test('an illegal move reports the move and the position', () => {

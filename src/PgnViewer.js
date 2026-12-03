@@ -1,5 +1,5 @@
 import './styles/pgn-viewer.scss';
-import { NAGS, nagGroup, nagSymbol, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
+import { NAGS, nagGroup, nagSymbol, formatPgn, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
 import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
 
 const EVENT_TAGS = ['Event', 'Site', 'EventDate', 'Round'];
@@ -116,6 +116,7 @@ export default class PgnViewer {
     }
     this.#locale = options.locale ?? detectLocale();
     this.#board = options.board;
+    this.#board.setPgnSource((headers) => this.#pgnText(headers));
     this.#showDetails = options.details === true;
 
     this.element = el('section', 'pgn-viewer');
@@ -708,6 +709,15 @@ export default class PgnViewer {
     return Object.fromEntries(Object.entries(this.#game.headers).filter(([key]) => key !== 'FEN' && key !== 'SetUp'));
   }
 
+  // The PGN that the board's Download PGN writes, with comments, NAGs and variations. The game that holds the shown
+  // line is written, so a variation typed on the board is included. Returns null when no game is shown.
+  #pgnText(headers) {
+    if (!this.#game) return null;
+    const line = [this.#game.line, ...this.#variants].find((root) => containsLine(root, this.#line)) ?? this.#game.line;
+    const result = this.#game.inProgress ? '*' : (this.#game.result ?? this.#game.headers.Result ?? '*');
+    return formatPgn(line, headers, result);
+  }
+
   #showStart() {
     this.#navigate(this.#game.line, 0);
   }
@@ -794,7 +804,10 @@ export default class PgnViewer {
       container.append(el('span', 'pgn-viewer__move-number', `${move.moveNumber}...`));
     }
     const san = toLocaleSan(move.san, this.#locale, { figurine: this.#settings.figurine, color: move.color });
-    const display = san + (move.nags ?? []).map(nagSymbol).join('');
+    // A move assessment sticks to the SAN (e4!), a position assessment follows after a space (Sxf7! +-).
+    const nags = move.nags ?? [];
+    const attached = nags.filter((nag) => nagGroup(nag) === 'move').map(nagSymbol).join('');
+    const display = [san + attached, ...nags.filter((nag) => nagGroup(nag) !== 'move').map(nagSymbol)].join(' ');
     container.append(this.#chip(line, index + 1, display), ' ');
     if (move.comment) container.append(el('span', 'pgn-viewer__move-comment', move.comment), ' ');
   }
