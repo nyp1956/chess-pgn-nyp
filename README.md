@@ -13,7 +13,7 @@ npm test        # parser tests
 
 ## Usage
 
-Install it from GitHub in another project: `npm install github:nyp1956/chess-pgn-nyp`. You can also point npm at a local copy of this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
+Install a release from GitHub in another project: `npm install https://github.com/nyp1956/chess-pgn-nyp/archive/refs/tags/v0.6.0.tar.gz` (the `github:` shorthand makes npm use SSH, which needs a GitHub SSH key). You can also point npm at a local copy of this folder: `npm install <path>/chess-pgn-nyp`. The styles (CSS) are imported by the JavaScript files, so they come along when a bundler (e.g. Vite) builds the project. The styles are SCSS and are compiled by Vite, so the consuming project must install `sass` itself: `npm install -D sass`. The gear panel has its own styles, so it works with any board. The board's own styles are still needed for the board (importing `chess-board-nyp` loads them).
 
 ```js
 import PgnViewer from 'chess-pgn-nyp';
