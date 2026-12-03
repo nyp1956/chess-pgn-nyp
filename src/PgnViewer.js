@@ -86,6 +86,7 @@ function containsLine(line, target) {
 
 export { NAGS };
 export { createEditBar } from './EditBar.js';
+export { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
 
 export default class PgnViewer {
   #games = [];

@@ -89,6 +89,24 @@ export interface EditBar {
 // the board's chessboard:change detail to handleBoardChange(), since the viewer does not see the board's moves.
 export function createEditBar(options: EditBarOptions): EditBar;
 
+export interface NewGameFormOptions {
+  onSubmit: (headers: Record<string, string>) => void;
+  locale?: Locale;
+}
+
+export interface NewGameForm {
+  readonly element: HTMLFormElement;
+  open(headers?: Record<string, string> | null): void;
+  close(): void;
+  setLocale(locale: Locale): void;
+}
+
+// True when every roster header has a value and a result is set. Unknown values are written as "?".
+export function isCompleteRoster(headers: Record<string, string>): boolean;
+
+// Form for the game's headers. Add its element where the page wants it; onSubmit receives the headers.
+export function createNewGameForm(options: NewGameFormOptions): NewGameForm;
+
 export default class PgnViewer {
   constructor(container: HTMLElement, options: PgnViewerOptions);
 
