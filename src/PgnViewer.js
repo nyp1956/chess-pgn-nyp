@@ -181,6 +181,7 @@ export default class PgnViewer {
     if (!isLocale(locale)) throw new RangeError(`Unknown locale: ${locale}`);
     this.#locale = locale;
     this.#applyLocale();
+    this.element.dispatchEvent(new CustomEvent('localechange', { bubbles: true, detail: { locale } }));
   }
 
   // Shows the moves of the page's own game: line is the main line, and its variations are alternatives.

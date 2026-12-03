@@ -1,5 +1,6 @@
 import './styles/edit-bar.scss';
 import { NAGS } from './pgn.js';
+import { translate } from './i18n.js';
 
 // Edit menu for the viewer. It works on the position shown in the viewer: deletes the moves after it,
 // sets its comment, and sets its move and position NAGs. isEditable() tells whether the shown game may be edited.
@@ -9,11 +10,11 @@ export function createEditBar({ viewer, isEditable }) {
 
   const buttons = document.createElement('nav');
   buttons.className = 'pgn-edit__buttons';
-  const deleteButton = createButton('Slet træk efter', () => viewer.deleteMovesAfterPosition(), 'Slet alle træk efter den viste stilling');
-  const commentButton = createButton('Kommentar', () => openCommentPanel());
+  const deleteButton = createButton(() => viewer.deleteMovesAfterPosition());
+  const commentButton = createButton(() => openCommentPanel());
   const nagSelects = [
-    { group: 'move', select: createNagSelect('move', 'Trækvurdering') },
-    { group: 'position', select: createNagSelect('position', 'Stillingsvurdering') },
+    { labelKey: 'edit.move', select: createNagSelect('move') },
+    { labelKey: 'edit.position', select: createNagSelect('position') },
   ];
   buttons.append(deleteButton, commentButton, ...nagSelects.map(({ select }) => select));
 
@@ -22,12 +23,12 @@ export function createEditBar({ viewer, isEditable }) {
   commentForm.hidden = true;
   const textarea = document.createElement('textarea');
   textarea.rows = 3;
-  textarea.setAttribute('aria-label', 'Kommentar');
   const actions = document.createElement('div');
   actions.className = 'pgn-edit__comment-actions';
-  const saveButton = createButton('Gem');
+  const saveButton = createButton();
   saveButton.type = 'submit';
-  actions.append(saveButton, createButton('Annuller', () => closeCommentPanel()));
+  const cancelButton = createButton(() => closeCommentPanel());
+  actions.append(saveButton, cancelButton);
   commentForm.append(textarea, actions);
   commentForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -36,6 +37,7 @@ export function createEditBar({ viewer, isEditable }) {
   });
 
   element.append(buttons, commentForm);
+  applyLocale();
 
   function openCommentPanel() {
     textarea.value = viewer.comment;
@@ -48,16 +50,30 @@ export function createEditBar({ viewer, isEditable }) {
   }
 
   // One select per group: the empty option removes the group's NAG from the shown move.
-  function createNagSelect(group, label) {
+  function createNagSelect(group) {
     const select = document.createElement('select');
-    select.title = label;
-    select.setAttribute('aria-label', label);
-    select.append(new Option('Ingen', ''));
+    select.append(new Option('', ''));
     for (const { nag, symbol } of NAGS.filter((entry) => entry.group === group)) {
       select.append(new Option(symbol, String(nag)));
     }
     select.addEventListener('change', () => viewer.setNag(group, select.value === '' ? null : Number(select.value)));
     return select;
+  }
+
+  function applyLocale() {
+    const t = (key) => translate(viewer.locale, key);
+    buttons.setAttribute('aria-label', t('edit.label'));
+    deleteButton.textContent = t('edit.delete');
+    deleteButton.title = t('edit.deleteTitle');
+    commentButton.textContent = t('edit.comment');
+    textarea.setAttribute('aria-label', t('edit.comment'));
+    saveButton.textContent = t('edit.save');
+    cancelButton.textContent = t('edit.cancel');
+    for (const { labelKey, select } of nagSelects) {
+      select.title = t(labelKey);
+      select.setAttribute('aria-label', t(labelKey));
+      select.options[0].textContent = t('edit.none');
+    }
   }
 
   function refresh() {
@@ -86,18 +102,15 @@ export function createEditBar({ viewer, isEditable }) {
     refresh();
   });
   viewer.element.addEventListener('pgnchange', refresh);
+  viewer.element.addEventListener('localechange', applyLocale);
 
   refresh();
   return { element, refresh, handleBoardChange };
 }
 
-function createButton(label, onClick, title) {
+function createButton(onClick) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = label;
-  if (title) {
-    button.title = title;
-  }
   if (onClick) {
     button.addEventListener('click', onClick);
   }

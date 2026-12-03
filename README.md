@@ -48,7 +48,7 @@ viewer.board;                     // the board passed in options.board
 viewer.games;                     // parsed games
 ```
 
-`createEditBar({ viewer, isEditable })` (exported from `chess-pgn-nyp`) gives the edit menu under the viewer's title: delete moves after the shown position, comment, and move and position NAG selects. It returns `{ element, refresh, handleBoardChange }`. Insert `element` before the move list, e.g. `viewer.element.querySelector('.pgn-viewer__move-list').before(bar.element)`, and call `bar.handleBoardChange(event.detail)` from the board's `chessboard:change` listener instead of `viewer.handleBoardChange()`. `isEditable()` decides whether the bar is shown; `refresh()` updates it after changes made outside the bar.
+`createEditBar({ viewer, isEditable })` (exported from `chess-pgn-nyp`) gives the edit menu under the viewer's title: delete moves after the shown position, comment, and move and position NAG selects. It returns `{ element, refresh, handleBoardChange }`. Its labels are translated (da/en) and follow the viewer's `locale`, also after `setLocale()`. Insert `element` before the move list, e.g. `viewer.element.querySelector('.pgn-viewer__move-list').before(bar.element)`, and call `bar.handleBoardChange(event.detail)` from the board's `chessboard:change` listener instead of `viewer.handleBoardChange()`. `isEditable()` decides whether the bar is shown; `refresh()` updates it after changes made outside the bar.
 
 `options.board` is required: the viewer shows and reads the board it is given, but never creates one. The page must forward the board's `chessboard:change` event detail to `handleBoardChange({ reason, ply })`: a `'navigate'` shows that ply in the move list, and a `'move'` is recorded in the line.
 
@@ -62,7 +62,7 @@ The viewer dispatches a `pgnchange` event on `viewer.element` when the user adds
 
 Comments and NAGs are stored in the line as read from the PGN: `{...}` text after a move is `move.comment`, text before the first move of a line is `line.comment`, and NAGs are `move.nags` (numbers). A `!`, `?`, `!?` or `?!` after a move is read as NAG 1, 2, 5 or 6, and `$n` tokens are read as numbers. `NAGS` (exported from `PgnViewer.js`) lists the standard NAGs with their symbols and groups: `$1`-`$6` assess the move, and `$10`, `$13`-`$19` assess the position. A move has at most one NAG of each group. The move list shows the NAG symbols after the move, and comments in italics.
 
-When a move in the move list is clicked, the viewer sets the position on its board and dispatches a bubbling `pgnnavigate` event on `viewer.element` with `event.detail` of `line`, `ply` and `fen`. A page can use it to update its own state (e.g. the selected move).
+When a move in the move list is clicked, the viewer sets the position on its board and dispatches a bubbling `pgnnavigate` event on `viewer.element` with `event.detail` of `line`, `ply` and `fen`. A page can use it to update its own state (e.g. the selected move). `setLocale()` dispatches a bubbling `localechange` event with `event.detail.locale`.
 
 ### Header and details
 
