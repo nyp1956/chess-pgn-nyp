@@ -144,6 +144,8 @@ export default class PgnViewer {
   setLocale(locale: Locale): void;
   setTextScale(percent: number): void;
   setFontFamily(name: 'default' | 'serif' | 'verdana' | 'mono'): void;
+  // Whether this user may save analysis as comments (admins and moderators). Others see the results only.
+  setAnalysisSaveAllowed(allowed: boolean): void;
   setFigurine(enabled: boolean): void;
   setMainLine(line: PgnLine, ply?: number, options?: { headers?: Record<string, string>; result?: string | null; inProgress?: boolean }): void;
   setOpeningLine(parts?: string[], evaluation?: PgnEvaluation | null): void;

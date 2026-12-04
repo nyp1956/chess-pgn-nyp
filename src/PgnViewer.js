@@ -1,6 +1,10 @@
 import './styles/pgn-viewer.scss';
 import { NAGS, nagGroup, nagSymbol, formatPgn, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
 import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
+import { ANALYSIS_COMMENT_PREFIX, BEST_MOVES_COMMENT_PREFIX, BEST_MOVE_THRESHOLD_LIMIT, DEFAULT_BEST_MOVE_THRESHOLD, isBestMoveThreshold, movesWithinThreshold, positionBeforeMove, withAnalysisComment } from './analysis.js';
+import { createMoveAnalyser } from './analyserClient.js';
+
+const analyser = createMoveAnalyser();
 
 const EVENT_TAGS = ['Event', 'Site', 'EventDate', 'Round'];
 const OPENING_TAGS = ['Opening', 'ECO', 'Date', 'Eval'];
@@ -48,7 +52,16 @@ const FONT_FAMILIES = {
   mono: 'Consolas, "Courier New", monospace',
 };
 const isFontFamily = (value) => Object.hasOwn(FONT_FAMILIES, value);
-const DEFAULT_SETTINGS = { variationList: false, figurine: true, evaluation: true, textScale: TEXT_SCALE.default, fontFamily: 'default' };
+const DEFAULT_SETTINGS = {
+  variationList: false,
+  figurine: true,
+  evaluation: true,
+  textScale: TEXT_SCALE.default,
+  fontFamily: 'default',
+  analysisEnabled: true,
+  autoAnalyse: false,
+  bestMoveThreshold: DEFAULT_BEST_MOVE_THRESHOLD,
+};
 
 const isTextScale = (value) => Number.isInteger(value)
   && value >= TEXT_SCALE.min
@@ -64,6 +77,9 @@ function loadSettings() {
       evaluation: saved.evaluation !== false,
       textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
       fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
+      analysisEnabled: saved.analysisEnabled !== false,
+      autoAnalyse: saved.autoAnalyse === true,
+      bestMoveThreshold: isBestMoveThreshold(saved.bestMoveThreshold) ? saved.bestMoveThreshold : DEFAULT_BEST_MOVE_THRESHOLD,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -103,6 +119,10 @@ export default class PgnViewer {
   #refs = {};
   #locale;
   #settings = loadSettings();
+  // Whether this user may save analysis as comments (admins and moderators). Set by the page.
+  #analysisSaveAllowed = false;
+  // Counts the analyses started. A result that arrives after the shown position changed is dropped.
+  #analysisRequest = 0;
 
   // options.board: the ChessBoard the page shows; the viewer never creates a board. The page forwards the board's
   // 'chessboard:change' detail to handleBoardChange(), sets the board's language, and listens to its own board events.
@@ -137,6 +157,7 @@ export default class PgnViewer {
     } else {
       this.element.append(this.#refs.moves);
     }
+    this.element.append(this.#buildAnalysis());
     container.append(this.element);
 
     this.#applyTextScale();
@@ -176,6 +197,12 @@ export default class PgnViewer {
     this.#refs.fontFamily.select.value = name;
     this.#applyFontFamily();
     this.element.dispatchEvent(new CustomEvent('fontfamilychange', { bubbles: true, detail: { fontFamily: name } }));
+  }
+
+  // Lets the page say whether this user may save analysis as comments (admins and moderators). Others see the results
+  // only. Analysis is never saved without this.
+  setAnalysisSaveAllowed(allowed) {
+    this.#analysisSaveAllowed = Boolean(allowed);
   }
 
   // Changes the language of the viewer. Only 'da' and 'en' are supported. The page sets its board's language itself.
@@ -324,6 +351,7 @@ export default class PgnViewer {
     this.#board.setLine(line.startFen, line.moves.map((move) => move.san), ply);
     this.#renderMoves();
     this.#renderOpening();
+    this.#refreshAnalysis();
   }
 
   // Parses typed moves (SAN, variations allowed) from the position on the board and shows them.
@@ -450,6 +478,7 @@ export default class PgnViewer {
       this.#ply = ply;
       this.#renderMoves();
       this.#renderOpening();
+      this.#refreshAnalysis();
     } else if (reason === 'move' && this.#line) {
       this.#recordBoardMove(ply);
     }
@@ -487,6 +516,12 @@ export default class PgnViewer {
     this.#refs.evaluation.text.textContent = this.#t('settings.evaluation');
     this.#refs.textScale.text.textContent = this.#t('settings.textSize');
     this.#refs.fontFamily.text.textContent = this.#t('settings.font');
+    this.#refs.analysisEnabled.text.textContent = this.#t('settings.analysis');
+    this.#refs.autoAnalyse.text.textContent = this.#t('settings.autoAnalyse');
+    this.#refs.bestMoveThreshold.text.textContent = this.#t('settings.bestMoveThreshold');
+    this.#refs.analysis.analyse.textContent = this.#t('analysis.analyse');
+    this.#refs.analysis.comment.textContent = this.#t('analysis.comment');
+    this.#refs.analysis.all.textContent = this.#t('analysis.all');
     this.#refs.fontFamily.select.querySelectorAll('option').forEach((option) => {
       option.textContent = this.#t(`font.${option.value}`);
     });
@@ -537,6 +572,9 @@ export default class PgnViewer {
       this.#settingOption('evaluation'),
       this.#textScaleOption(),
       this.#fontFamilyOption(),
+      this.#settingOption('analysisEnabled'),
+      this.#settingOption('autoAnalyse'),
+      this.#thresholdOption(),
     );
     refs.settings.append(refs.settingsSummary, refs.settingsPanel);
     document.addEventListener('click', (event) => {
@@ -608,6 +646,177 @@ export default class PgnViewer {
     label.append(text, select);
     this.#refs.fontFamily = { select, text };
     return label;
+  }
+
+  #thresholdOption() {
+    const input = el('input');
+    input.type = 'number';
+    input.min = '0';
+    input.max = String(BEST_MOVE_THRESHOLD_LIMIT);
+    input.step = '1';
+    input.value = String(this.#settings.bestMoveThreshold);
+    input.addEventListener('change', () => {
+      const value = input.value.trim() === '' ? NaN : Number(input.value);
+      if (isBestMoveThreshold(value)) this.#setSetting('bestMoveThreshold', value);
+      else input.value = String(this.#settings.bestMoveThreshold);
+    });
+    const text = el('span');
+    const label = el('label', 'pgn-viewer__threshold');
+    label.append(text, input);
+    this.#refs.bestMoveThreshold = { input, text };
+    return label;
+  }
+
+  // The analysis buttons and the result below the moves. Shown unless analysis is turned off in the settings.
+  #buildAnalysis() {
+    const section = el('section', 'pgn-viewer__analysis');
+    const buttons = el('div', 'pgn-viewer__analysis-buttons');
+    this.#refs.analysis = {
+      section,
+      analyse: this.#analysisButton(() => this.#analyseShownMove({ save: false })),
+      comment: this.#analysisButton(() => this.#commentBestMoves()),
+      all: this.#analysisButton(() => this.#showAllMoves()),
+      status: el('p', 'pgn-viewer__analysis-status'),
+      list: el('ol', 'pgn-viewer__analysis-list'),
+    };
+    const refs = this.#refs.analysis;
+    buttons.append(refs.analyse, refs.comment, refs.all);
+    section.append(buttons, refs.status, refs.list);
+    return section;
+  }
+
+  #analysisButton(onClick) {
+    const button = el('button');
+    button.type = 'button';
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  // Clears the shown analysis when the shown position changes. With auto analyse on, the shown move is analysed.
+  #refreshAnalysis() {
+    this.#analysisRequest += 1;
+    const { analysisEnabled, autoAnalyse } = this.#settings;
+    const refs = this.#refs.analysis;
+    refs.section.hidden = !analysisEnabled;
+    refs.analyse.hidden = autoAnalyse;
+    refs.analyse.disabled = this.#ply === 0;
+    refs.status.textContent = '';
+    refs.list.replaceChildren();
+    if (analysisEnabled && autoAnalyse) this.#analyseShownMove({ save: true });
+  }
+
+  // Analyses the move that leads to the shown position. With save, the result is written to the move's comment when
+  // this user may save analysis.
+  async #analyseShownMove({ save }) {
+    if (this.#ply === 0) return;
+    const request = ++this.#analysisRequest;
+    const move = this.#shownMove();
+    const refs = this.#refs.analysis;
+    refs.status.textContent = this.#t('analysis.working');
+    refs.list.replaceChildren();
+    try {
+      const { san, played, best } = await this.#evaluateShownMove();
+      if (request !== this.#analysisRequest) return;
+      const text = this.#moveAnalysisText(san, played, best);
+      refs.status.textContent = text;
+      if (save && this.#game && this.#analysisSaveAllowed) this.#saveAnalysisComment(move, ANALYSIS_COMMENT_PREFIX, text);
+    } catch {
+      if (request === this.#analysisRequest) refs.status.textContent = this.#t('analysis.error');
+    }
+  }
+
+  // The engine's view of the shown move: the move played, and the best move, in the position before it.
+  async #evaluateShownMove() {
+    const line = this.#line;
+    const ply = this.#ply;
+    const { fen, uci } = positionBeforeMove(line.startFen, line.moves.map((move) => move.san), ply);
+    const { moves } = await analyser.evaluateMoves(fen);
+    return {
+      san: line.moves[ply - 1].san,
+      played: moves.find((move) => move.uci === uci) ?? null,
+      best: moves[0] ?? null,
+    };
+  }
+
+  #moveAnalysisText(san, played, best) {
+    const shown = toLocaleSan(san, this.#locale);
+    if (!played || played.cpLoss === null) return this.#t('analysis.moveNotEvaluated', { san: shown });
+    if (played.cpLoss === 0) return this.#t('analysis.moveBest', { san: shown });
+    return this.#t('analysis.moveLoss', { san: shown, cp: played.cpLoss, best: toLocaleSan(best.san, this.#locale) });
+  }
+
+  // Every legal move of the shown position that is within the threshold of the best move is listed. With a game
+  // loaded and save allowed, the list is also written to the comment of the shown position.
+  async #commentBestMoves() {
+    const request = ++this.#analysisRequest;
+    const threshold = this.#settings.bestMoveThreshold;
+    const refs = this.#refs.analysis;
+    refs.status.textContent = this.#t('analysis.working');
+    refs.list.replaceChildren();
+    try {
+      const moves = await this.#positionMoves();
+      if (request !== this.#analysisRequest) return;
+      if (moves.length === 0) {
+        refs.status.textContent = this.#t('analysis.noMoves');
+        return;
+      }
+      const best = movesWithinThreshold(moves, threshold);
+      const heading = this.#t('analysis.bestHeading', { threshold });
+      refs.status.textContent = heading;
+      this.#showMoves(best, threshold);
+      const owner = this.#commentOwner();
+      if (this.#game && owner && this.#analysisSaveAllowed) {
+        const names = best.map((move) => `${toLocaleSan(move.san, this.#locale)} (${move.cpLoss} cp)`).join(', ');
+        this.#saveAnalysisComment(owner, BEST_MOVES_COMMENT_PREFIX, `${heading} ${names}`);
+      }
+    } catch {
+      if (request === this.#analysisRequest) refs.status.textContent = this.#t('analysis.error');
+    }
+  }
+
+  // Lists every legal move of the shown position, with the best ones marked.
+  async #showAllMoves() {
+    const request = ++this.#analysisRequest;
+    const threshold = this.#settings.bestMoveThreshold;
+    const refs = this.#refs.analysis;
+    refs.status.textContent = this.#t('analysis.working');
+    refs.list.replaceChildren();
+    try {
+      const moves = await this.#positionMoves();
+      if (request !== this.#analysisRequest) return;
+      refs.status.textContent = moves.length === 0 ? this.#t('analysis.noMoves') : this.#t('analysis.allHeading');
+      this.#showMoves(moves, threshold);
+    } catch {
+      if (request === this.#analysisRequest) refs.status.textContent = this.#t('analysis.error');
+    }
+  }
+
+  async #positionMoves() {
+    const { moves } = await analyser.evaluateMoves(this.#board.game.fen());
+    return moves;
+  }
+
+  #showMoves(moves, threshold) {
+    this.#refs.analysis.list.replaceChildren(...moves.map((move) => {
+      const isBest = movesWithinThreshold([move], threshold).length > 0;
+      const cp = move.cpLoss === null ? '–' : `${move.cpLoss} cp`;
+      return el('li', isBest ? 'pgn-viewer__analysis-item pgn-viewer__analysis-item--best' : 'pgn-viewer__analysis-item', `${toLocaleSan(move.san, this.#locale)}: ${cp}`);
+    }));
+  }
+
+  // The move that a comment about the shown position belongs to: the line at the start, else the move that led here.
+  #commentOwner() {
+    return this.#ply === 0 ? this.#line : this.#shownMove();
+  }
+
+  // Writes text as the line with the prefix in the owner's comment, and tells the page when the comment changed.
+  #saveAnalysisComment(owner, prefix, text) {
+    const before = owner.comment ?? '';
+    const after = withAnalysisComment(before, text, prefix);
+    if (after === before) return;
+    owner.comment = after;
+    this.#renderMoves();
+    this.#emitChange('comment', null);
   }
 
   #applyTextScale() {
@@ -715,6 +924,7 @@ export default class PgnViewer {
     saveSettings(this.#settings);
     if (this.#game) this.#renderMoves();
     this.#renderOpening();
+    this.#refreshAnalysis();
   }
 
   // FEN and SetUp are left out: chess.js writes them from each line's own start position.

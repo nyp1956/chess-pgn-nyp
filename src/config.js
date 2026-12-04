@@ -18,7 +18,7 @@ export const analyserConfig = {
    *   - localStorage: analyserConfig.baseUrl efter app-start
    *   - Hard-coded i denne fil
    */
-  baseUrl: import.meta.env.VITE_ANALYSE_URL ?? 'http://localhost:8090',
+  baseUrl: (typeof import.meta.env === 'object' ? import.meta.env.VITE_ANALYSE_URL : undefined) ?? 'http://localhost:8090',
 
   /**
    * Timeout for analyse-kald i millisekunder.
