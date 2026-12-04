@@ -47,6 +47,14 @@ export interface PgnViewerOptions {
   board: PgnBoard;
   details?: boolean;
   locale?: Locale;
+  // With auto analyse on, evaluates the shown position when the game has no evaluation of it. The header and the board's
+  // evaluation bar show the result. Results are from White's view: centipawns, or mateIn (moves to mate, negative when Black mates).
+  evaluatePosition?: (fen: string) => Promise<PgnPositionEvaluation | null>;
+}
+
+export interface PgnPositionEvaluation {
+  centipawns: number | null;
+  mateIn: number | null;
 }
 
 export interface PgnEvaluation {
@@ -143,9 +151,6 @@ export default class PgnViewer {
 
   setLocale(locale: Locale): void;
   setTextScale(percent: number): void;
-  setFontFamily(name: 'default' | 'serif' | 'verdana' | 'mono'): void;
-  // Whether this user may save analysis as comments (admins and moderators). Others see the results only.
-  setAnalysisSaveAllowed(allowed: boolean): void;
   setFigurine(enabled: boolean): void;
   setMainLine(line: PgnLine, ply?: number, options?: { headers?: Record<string, string>; result?: string | null; inProgress?: boolean }): void;
   setOpeningLine(parts?: string[], evaluation?: PgnEvaluation | null): void;

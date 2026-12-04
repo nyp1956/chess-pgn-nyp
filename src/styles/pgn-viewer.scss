@@ -260,38 +260,6 @@
   }
 }
 
-.pgn-viewer__analysis {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 12px 0 0;
-  border-top: 1px solid $line;
-}
-
-.pgn-viewer__analysis-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pgn-viewer__analysis-status {
-  margin: 0;
-  color: $muted;
-  font-size: 0.8rem;
-}
-
-.pgn-viewer__analysis-list {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-  padding-left: 1.4em;
-  font-size: 0.8rem;
-}
-
-.pgn-viewer__analysis-item--best {
-  font-weight: 700;
-}
-
 .pgn-viewer__game-detail {
   min-width: 0;
   margin: 0;

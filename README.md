@@ -57,7 +57,20 @@ viewer.games;                     // parsed games
 
 The page controls the size. In the demo, `#pgn-root` is a two-column grid: the board in `#board-root` fills the column whose width is set with the CSS variable `--board-column` (the demo in `src/main.js` sets it), and the viewer is in the other column. The text size is set with `setTextScale()` and is not changed by the board's own labels. The font is set with `setFontFamily()` and applies to the viewer's text.
 
-The analysis section below the moves is shown unless "Analyse" is turned off in the settings. It uses the analysis server at `VITE_ANALYSE_URL` (default `http://localhost:8090`, the chess-analyse-nyp server). "Analyse" analyses the move that led to the shown position and shows the result; it is never saved. With "Auto analyse" on, the shown move is analysed automatically. "Kommentér parti" lists the legal moves of the shown position within the threshold of the best move (default 50 cp, set in the settings) and writes the list to the comment of the shown position. "Vis alle træk" lists all legal moves with their cp loss. Auto analysis and "Kommentér parti" save to the comment only when `setAnalysisSaveAllowed(true)` has been called (the page decides this for admins and moderators), and only for a loaded game. The viewer keeps the saved analysis on its own line, marked `[analyse]` or `[bedste]`, and replaces that line when the analysis runs again.
+With "Auto analyse" on in the settings, the header's Eval shows the evaluation of the shown position, and so does the board's evaluation bar when the game has no database evaluation for it (`board.setEvaluation`, needs the board's `evalBar` option; a mate fills the bar). The database's evaluation is used when the game has one for that position; otherwise the `evaluatePosition` option is called once for it (results are cached per position). The result is shown as `+0,4` (or `M3` for mate). Nothing is written to the moves or the comments.
+
+The page supplies the position evaluation, so the viewer does not pick an engine itself. The function gets a FEN and returns `{ centipawns, mateIn }` from White's view (one of them `null`), or `null` when the position cannot be evaluated:
+
+```js
+const viewer = new PgnViewer(root, {
+  board,
+  details: true,
+  evaluatePosition: async (fen) => {
+    const response = await fetch('/api/position-evaluate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen }) });
+    return response.ok ? response.json() : null;
+  },
+});
+```
 
 The viewer dispatches a `textscalechange` event on `viewer.element` when the text size changes, with the new value in `event.detail.textScale`. It dispatches `fontfamilychange` in the same way, with `event.detail.fontFamily`.
 
@@ -84,7 +97,7 @@ viewer.element.addEventListener('pgnnavigate', (event) => { selectedPly = event.
 
 The page can replace the opening line in the header with its own, e.g. a name, ECO and date that follow the current position, with an optional evaluation: `viewer.setOpeningLine(['Ruy Lopez', 'C84', '20.11.2026'], { text: '+0,4', sign: 1 })`. `sign` is `1`, `-1` or `0` and sets the colour. The line stays until `setOpeningLine()` is called again; call `viewer.setOpeningLine()` with no arguments to show the PGN's `Opening` tags again.
 
-For database openings, call `viewer.setOpenings({ game, moves, extra })` after `loadPgn()` or `setMainLine()`. `game` is `{ name, eco }` for the whole game, and `moves` is `[{ ply, name, eco, evaluation }]` for the main line, where `evaluation` is the position's score in centipawns from White's view, or `null`. The header then shows the opening of the current position: the move's own opening, else the game's opening. In a variation it keeps the last opening shown. On a main-line move with an `evaluation`, the header also shows it in pawns, e.g. `+0,4`, coloured by its sign, and the viewer sets the board's evaluation bar to it (`board.setEvaluation`, which needs the board's `evalBar` option). Variations show no evaluation, and the bar is set to `null` there. The start position is `0`, shown as a neutral `0,0`. Under the gear icon the evaluation can be turned off, which hides the header value and the bar. `extra` is a list of texts shown after the opening, e.g. the date. The PGN's `Opening` tags are not used. Call `viewer.setOpenings()` with no arguments to show the PGN's tags again.
+For database openings, call `viewer.setOpenings({ game, moves, extra })` after `loadPgn()` or `setMainLine()`. `game` is `{ name, eco }` for the whole game, and `moves` is `[{ ply, name, eco, evaluation }]` for the main line, where `evaluation` is the position's score in centipawns from White's view, or `null`. The header then shows the opening of the current position: the move's own opening, else the game's opening. In a variation it keeps the last opening shown. On a main-line move with an `evaluation`, the header also shows it in pawns, e.g. `+0,4`, coloured by its sign, and the viewer sets the board's evaluation bar to it (`board.setEvaluation`, which needs the board's `evalBar` option). Variations show no database evaluation, so with auto analyse on the bar shows the auto analyse value there, and otherwise `null`. A mate fills the bar on its side. Under the gear icon the evaluation can be turned off, which hides the header value and the bar. `extra` is a list of texts shown after the opening, e.g. the date. The PGN's `Opening` tags are not used. Call `viewer.setOpenings()` with no arguments to show the PGN's tags again.
 
 
 
@@ -97,32 +110,6 @@ Supported languages are Danish (`da`) and English (`en`). The language is an app
 - Tags from the PGN file are shown unchanged. Move text uses the language's piece letters (Danish: K, D, T, L, S, e.g. `Sf3`, `Lb5`, `O-O`; English: K, Q, R, B, N, e.g. `Nf3`, `Bb5`, `O-O`), or figurine symbols (♘, ♗, ♕ etc.) when the "Show pieces as figurines" setting is on. Figurines are the default, and the choice is remembered in the browser. Download (PGN) is always in English, including `Event` and the file name.
 - Variations can be typed with Danish or English piece letters, or with figurines, and PGN files are read in either notation.
 - The example in `index.html` has a language selector that calls `setLocale()` and `board.configure()`, and translates the page's own texts.
-
-## Backend configuration
-
-To use `chess-analyse-nyp` for game analysis (optional):
-
-```js
-import { analyserConfig, setAnalyserBaseUrl } from 'chess-pgn-nyp/src/config.js';
-
-// Default: http://localhost:8090
-// Set at runtime: setAnalyserBaseUrl('http://backend:8090');
-```
-
-The `analyserConfig` object has these properties:
-
-- `baseUrl` – URL of the chess-analyse-nyp HTTP API (default: `http://localhost:8090`)
-- `timeoutMs` – request timeout in milliseconds (default: 60000)
-- `defaultDepth` – search depth for position analysis (default: 18)
-- `defaultLanguage` – language for analysis comments: `'en'` or `'da'` (default: `'en'`)
-
-In Vite development, set the env var `VITE_ANALYSE_URL` to override `baseUrl`:
-
-```bash
-VITE_ANALYSE_URL=http://your-server:8090 npm run dev
-```
-
-The `baseUrl` is also saved to `localStorage`, so changes persist across page reloads.
 
 ## Project structure
 
