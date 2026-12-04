@@ -1,14 +1,20 @@
 import './styles/study-menu.scss';
 import { translate } from './i18n.js';
 import { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
+import { parsePgn } from './pgn.js';
 
 // Menu above a viewer for entering a new game: "Nyt parti" starts an empty game, "Rediger header" opens the header
 // form, and "Gem" calls onSave({ pgn, gameId }). gameId is null until the game is saved; onSave resolves with the id
 // the game is saved under, and the next save updates that game. Dispatches 'studygamechange' on element when a new
 // game starts or a saved game is shown, so the page can update its edit bar.
+// When the page allows it (setCanEditSaved), a saved game shows "Rediger", which enters that game the same way
+// "Nyt parti" does, so "Gem" updates it. The server still decides who may save.
 export function createStudyMenu({ viewer, onSave }) {
   // The game being entered, with its headers and saved id. Null when a saved game is shown.
   let game = null;
+  // The saved game being shown: { pgn, gameId }. Null when no saved game is shown.
+  let saved = null;
+  let canEditSaved = false;
   let saving = false;
   // Either a translation key, or a message from the server that is shown as it is.
   let statusMessage = { key: null, text: '' };
@@ -19,6 +25,7 @@ export function createStudyMenu({ viewer, onSave }) {
   const menu = document.createElement('nav');
   menu.className = 'pgn-menu';
   const newGameButton = createButton(() => startNewGame());
+  const editSavedButton = createButton(() => editSavedGame());
   const editHeaderButton = createButton(() => form.open(game.headers));
   const saveButton = createButton(() => save());
   const status = document.createElement('span');
@@ -27,7 +34,7 @@ export function createStudyMenu({ viewer, onSave }) {
   const settings = document.createElement('div');
   settings.className = 'pgn-menu__settings';
   settings.append(viewer.settingsElement);
-  menu.append(newGameButton, editHeaderButton, saveButton, status, settings);
+  menu.append(newGameButton, editSavedButton, editHeaderButton, saveButton, status, settings);
 
   const form = createNewGameForm({ onSubmit: setHeaders, locale: viewer.locale });
   element.append(menu, form.element);
@@ -36,15 +43,28 @@ export function createStudyMenu({ viewer, onSave }) {
     viewer.clear();
     const line = { startFen: viewer.board.game.fen(), moves: [] };
     viewer.setMainLine(line, 0);
+    saved = null;
     setGame({ line, headers: null, savedGameId: null });
     form.open();
   }
 
   // Shows a game from the server. The page sets its opening information after this, since loadPgn clears it.
-  function showSavedGame(pgn) {
+  // gameId is the id the game is saved under, so "Gem" updates it when the game is entered again.
+  function showSavedGame(pgn, { gameId = null } = {}) {
     viewer.loadPgn(pgn);
+    saved = { pgn, gameId };
     setGame(null);
     form.close();
+  }
+
+  // Enters the saved game as a new game: the moves and headers are kept, and saving updates the saved game.
+  function editSavedGame() {
+    const [{ line, headers }] = parsePgn(saved.pgn);
+    viewer.setMainLine(line, line.moves.length, { headers, result: headers.Result, inProgress: true });
+    const savedGameId = saved.gameId;
+    saved = null;
+    setGame({ line, headers, savedGameId });
+    form.open(headers);
   }
 
   // The line object is kept, so the moves stay when headers are set, whether they came before or after.
@@ -93,18 +113,26 @@ export function createStudyMenu({ viewer, onSave }) {
     status.textContent = statusMessage.text || (statusMessage.key ? translate(viewer.locale, statusMessage.key) : '');
   }
 
-  // Gem needs a complete roster, and is hidden until a new game is started.
+  // Gem and Rediger header need a new game, so they are hidden for a saved game. Rediger is also hidden unless the
+  // page allows editing saved games. Gem needs a complete roster.
   function update() {
     const editable = game !== null;
-    editHeaderButton.disabled = !editable;
+    editHeaderButton.hidden = !editable;
+    editSavedButton.hidden = editable || !canEditSaved || saved === null;
     saveButton.hidden = !editable;
     saveButton.disabled = !editable || saving || !game.headers || !isCompleteRoster(game.headers);
+  }
+
+  function setCanEditSaved(allowed) {
+    canEditSaved = Boolean(allowed);
+    update();
   }
 
   function applyLocale() {
     const t = (key) => translate(viewer.locale, key);
     menu.setAttribute('aria-label', t('study.label'));
     newGameButton.textContent = t('study.newGame');
+    editSavedButton.textContent = t('study.editGame');
     editHeaderButton.textContent = t('study.editHeader');
     saveButton.textContent = t('study.save');
     form.setLocale(viewer.locale);
@@ -119,6 +147,7 @@ export function createStudyMenu({ viewer, onSave }) {
     element,
     newGame: startNewGame,
     showSavedGame,
+    setCanEditSaved,
     isEditable: () => game !== null,
   };
 }

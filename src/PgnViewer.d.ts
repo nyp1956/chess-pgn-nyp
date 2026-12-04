@@ -115,13 +115,15 @@ export interface StudyMenuOptions {
 export interface StudyMenu {
   readonly element: HTMLElement;
   newGame(): void;
-  showSavedGame(pgn: string): void;
+  showSavedGame(pgn: string, options?: { gameId?: number | null }): void;
+  setCanEditSaved(allowed: boolean): void;
   isEditable(): boolean;
 }
 
 // Menu for entering a new game: "Nyt parti", the header form, "Gem" and the viewer's settings. Add its element above
 // the viewer. onSave receives the PGN and the saved game's id (null for a new game); it rejects with an Error whose
 // message is shown when saving fails. Dispatches 'studygamechange' when a new game starts or a saved game is shown.
+// setCanEditSaved(true) lets a shown saved game be entered again with "Rediger"; showSavedGame's gameId is the id it is saved under.
 export function createStudyMenu(options: StudyMenuOptions): StudyMenu;
 
 export default class PgnViewer {
