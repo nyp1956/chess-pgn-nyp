@@ -57,7 +57,7 @@ viewer.games;                     // parsed games
 
 The page controls the size. In the demo, `#pgn-root` is a two-column grid: the board in `#board-root` fills the column whose width is set with the CSS variable `--board-column` (the demo in `src/main.js` sets it), and the viewer is in the other column. The text size is set with `setTextScale()` and is not changed by the board's own labels. The font is set with `setFontFamily()` and applies to the viewer's text.
 
-With "Auto analyse" on in the settings, the header's Eval shows the evaluation of the shown position, and so does the board's evaluation bar when the game has no database evaluation for it (`board.setEvaluation`, needs the board's `evalBar` option; a mate fills the bar). The database's evaluation is used when the game has one for that position; otherwise the `evaluatePosition` option is called once for it (results are cached per position). The result is shown as `+0,4` (or `M3` for mate). Nothing is written to the moves or the comments.
+With "Auto analyse" on in the settings, the header's Eval shows the evaluation of the shown position, and so does the board's evaluation bar when the game has no database evaluation for it (`board.setEvaluation`, needs the board's `evalBar` option; a mate fills the bar). The database's evaluation is used when the game has one for that position; otherwise the `evaluatePosition` option is called once for it (results are cached per position). The result is shown as `+0,4` (or `M3` for mate). Nothing is written to the moves or the comments. With auto analyse on, a small button to the right of the Opening/ECO/Date/Eval line evaluates every position of the main line. It calls the `evaluateGame` option once with the FENs still missing an evaluation (positions the database already evaluates are skipped), so the whole game is sent in one request. The results are kept in memory only.
 
 The page supplies the position evaluation, so the viewer does not pick an engine itself. The function gets a FEN and returns `{ centipawns, mateIn }` from White's view (one of them `null`), or `null` when the position cannot be evaluated:
 
@@ -69,6 +69,10 @@ const viewer = new PgnViewer(root, {
     const response = await fetch('/api/position-evaluate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen }) });
     return response.ok ? response.json() : null;
   },
+  evaluateGame: async (fens) => {
+    const response = await fetch('/api/game-evaluate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fens }) });
+    return response.ok ? (await response.json()).evaluations : null;
+  },
 });
 ```
 
@@ -78,7 +82,7 @@ Board settings, e.g. the board theme (Brættema) in the board's Settings panel, 
 
 The viewer dispatches a `pgnchange` event on `viewer.element` when the user adds a move on the board (`reason` `'move'`, `san` is the move), when `deleteMovesAfterPosition()` is called (`reason` `'delete'`, `san` is `null`), or when a comment or NAG is changed (`reason` `'comment'` or `'nag'`, `san` is `null`). `event.detail` also has `line` (the line shown, which is changed in place), `ply` (the current ply) and `fen` (the board position). The page can use it to save the game.
 
-Comments and NAGs are stored in the line as read from the PGN: `{...}` text after a move is `move.comment`, text before the first move of a line is `line.comment`, and NAGs are `move.nags` (numbers). A `!`, `?`, `!?` or `?!` after a move is read as NAG 1, 2, 5 or 6, and `$n` tokens are read as numbers. `NAGS` (exported from `PgnViewer.js`) lists the standard NAGs with their symbols and groups: `$1`-`$6` assess the move, and `$10`, `$13`-`$19` assess the position. A move has at most one NAG of each group. The move list shows the NAG symbols after the move, and comments in italics.
+Comments and NAGs are stored in the line as read from the PGN: `{...}` text after a move is `move.comment`, text before the first move of a line is `line.comment`, and NAGs are `move.nags` (numbers). A `!`, `?`, `!?` or `?!` after a move is read as NAG 1, 2, 5 or 6, and `$n` tokens are read as numbers. `NAGS` (exported from `PgnViewer.js`) lists the standard NAGs with their symbols and groups: `$1`-`$6` assess the move, and `$10`, `$13`-`$19` assess the position. A move has at most one NAG of each group. Comments written by the removed move analysis (`[analyse] ...`, `[bedste] ...`) stay in the PGN but are not shown in the move list.
 
 When a move in the move list is clicked, the viewer sets the position on its board and dispatches a bubbling `pgnnavigate` event on `viewer.element` with `event.detail` of `line`, `ply` and `fen`. A page can use it to update its own state (e.g. the selected move). `setLocale()` dispatches a bubbling `localechange` event with `event.detail.locale`.
 

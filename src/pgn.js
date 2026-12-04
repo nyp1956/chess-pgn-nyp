@@ -230,6 +230,22 @@ function fenAt(line, ply) {
   return chess.fen();
 }
 
+// The FEN of every position on the line, from the start position (index 0) to after the last move.
+export function lineFens(line) {
+  const chess = new Chess(line.startFen);
+  const fens = [chess.fen()];
+  for (const move of line.moves) {
+    chess.move(move.san);
+    fens.push(chess.fen());
+  }
+  return fens;
+}
+
+// Comments written by the removed move analysis ("[analyse] ..." and "[bedste] ...") are kept in the PGN but not shown.
+export function isShownComment(text) {
+  return Boolean(text) && !text.startsWith('[analyse] ') && !text.startsWith('[bedste] ');
+}
+
 // Returns the list that holds line as one of its alternatives (a move's variations or an end variation), or null.
 function findAlternatives(node, line) {
   const lists = [...node.moves.map((move) => move.variations), node.endVariations ?? []];

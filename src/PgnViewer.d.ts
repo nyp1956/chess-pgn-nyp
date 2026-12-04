@@ -50,6 +50,9 @@ export interface PgnViewerOptions {
   // With auto analyse on, evaluates the shown position when the game has no evaluation of it. The header and the board's
   // evaluation bar show the result. Results are from White's view: centipawns, or mateIn (moves to mate, negative when Black mates).
   evaluatePosition?: (fen: string) => Promise<PgnPositionEvaluation | null>;
+  // With auto analyse on, shows a button that evaluates the whole main line in one call. Gets the FENs still missing an
+  // evaluation and returns one result per FEN, in the same order (null where a FEN cannot be evaluated), or null on failure.
+  evaluateGame?: (fens: string[]) => Promise<Array<PgnPositionEvaluation | null> | null>;
 }
 
 export interface PgnPositionEvaluation {

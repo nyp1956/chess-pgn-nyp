@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePgn, parseMoveText, formatPgn, recordMove, removeMovesAfter, findBranch } from '../src/pgn.js';
+import { parsePgn, parseMoveText, formatPgn, isShownComment, lineFens, recordMove, removeMovesAfter, findBranch } from '../src/pgn.js';
 
 const SAMPLE = `[Event "Testturnering"]
 [White "Hvid, Anna"]
@@ -22,6 +22,23 @@ test('parses headers, result and the main line', () => {
 test('accepts Danish piece letters and stores English SAN', () => {
   const [game] = parsePgn('1. e4 e5 2. Sf3 Nc6 3. Lb5 a6 4. La4 Sf6 5. O-O');
   assert.deepEqual(game.line.moves.map((m) => m.san), ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O']);
+});
+
+test('lineFens gives the start position and the position after each move', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const fens = lineFens(parseMoveText('1. e4 e5 2. Nf3', start));
+  assert.equal(fens.length, 4);
+  assert.equal(fens[0], start);
+  assert.equal(fens[1].split(' ')[0], 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  assert.equal(fens[3].split(' ')[0], 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R');
+  assert.equal(fens[3].split(' ')[1], 'b');
+});
+
+test('comments from the removed move analysis are not shown', () => {
+  assert.equal(isShownComment('[analyse] Bedste svar: Nf3 (+0,4)'), false);
+  assert.equal(isShownComment('[bedste] Nf3, Bc4'), false);
+  assert.equal(isShownComment('Klassisk svar'), true);
+  assert.equal(isShownComment(undefined), false);
 });
 
 test('attaches variations to the move they replace, including nested ones', () => {
