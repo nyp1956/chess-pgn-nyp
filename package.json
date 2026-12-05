@@ -17,9 +17,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
-    "release:patch": "git add -A && (git diff --cached --quiet || git commit -m \"chore: pre-release changes\") && npm version patch -m \"chore: release %s\" && git push --follow-tags",
-    "release:minor": "git add -A && (git diff --cached --quiet || git commit -m \"chore: pre-release changes\") && npm version minor -m \"chore: release %s\" && git push --follow-tags",
-    "release:major": "git add -A && (git diff --cached --quiet || git commit -m \"chore: pre-release changes\") && npm version major -m \"chore: release %s\" && git push --follow-tags"
+    "Add": "git add -A",
+    "Commit": "git commit -m 'main'",
+    "release:patch": "git pull && npm version patch -m \"chore: release %s\" && git push --follow-tags",    
+    "release:minor": "git pull && npm version minor -m \"chore: release %s\" && git push --follow-tags",
+    "release:major": "git pull && npm version major -m \"chore: release %s\" && git push --follow-tags"
   },
   "dependencies": {
     "chess.js": "^1.4.0"

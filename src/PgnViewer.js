@@ -68,7 +68,6 @@ const DEFAULT_SETTINGS = {
   evaluation: true,
   textScale: TEXT_SCALE.default,
   fontFamily: 'default',
-  autoAnalyse: false,
 };
 
 const isTextScale = (value) => Number.isInteger(value)
@@ -85,7 +84,6 @@ function loadSettings() {
       evaluation: saved.evaluation !== false,
       textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
       fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
-      autoAnalyse: saved.autoAnalyse === true,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -131,6 +129,8 @@ export default class PgnViewer {
   #positionEvaluations = new Map();
   // The FENs whose evaluatePosition call is running.
   #pendingEvaluations = new Set();
+  // The position and best move last given to the board, so the board is only updated when either changes.
+  #shownBestMove = null;
   // The main line whose whole game is being evaluated, or null.
   #evaluatingLine = null;
 
@@ -253,11 +253,12 @@ export default class PgnViewer {
   }
 
   // Shows database openings in the header (options.details only), replacing the PGN's Opening tags. game is
-  // { name, eco } for the whole game. moves is [{ ply, name, eco, evaluation }] for the main line, where evaluation is
-  // the position's score in centipawns from White's view, or null. A main-line position shows its own move's opening,
+  // { name, eco } for the whole game. moves is [{ ply, name, eco, evaluation, replies }] for the main line, where evaluation
+  // is the position's score in centipawns from White's view, or null, and replies are the evaluated moves from it as
+  // [{ move, evaluation }] with move in UCI. A main-line position shows its own move's opening,
   // else the last earlier move's opening, else the game's. A variation keeps the last opening shown. The evaluation is
   // only shown on the main-line move itself, and is also set on the board's evaluation bar, where a move without one
-  // shows the auto analyse value instead. extra are texts shown after
+  // shows the evaluatePosition value instead. extra are texts shown after
   // the opening, e.g. the date. Call with no arguments or null to show the PGN's Opening tags again.
   setOpenings(source = null) {
     console.info('[pgn-debug] setOpenings', source);
@@ -266,13 +267,15 @@ export default class PgnViewer {
     } else {
       const byPly = new Map();
       const evaluationByPly = new Map();
+      const repliesByPly = new Map();
       for (const move of source.moves ?? []) {
         if (hasValue(move.name)) byPly.set(move.ply, { name: move.name, eco: move.eco });
         if (Number.isFinite(move.evaluation)) evaluationByPly.set(move.ply, move.evaluation);
+        if (Array.isArray(move.replies)) repliesByPly.set(move.ply, move.replies);
 
       }
       const game = hasValue(source.game?.name) ? { name: source.game.name, eco: source.game.eco } : null;
-      this.#openingSource = { game, byPly, evaluationByPly, extra: source.extra ?? [], lastShown: null };
+      this.#openingSource = { game, byPly, evaluationByPly, repliesByPly, extra: source.extra ?? [], lastShown: null };
     }
     this.#renderOpening();
   }
@@ -526,7 +529,6 @@ export default class PgnViewer {
     this.#refs.evaluation.text.textContent = this.#t('settings.evaluation');
     this.#refs.textScale.text.textContent = this.#t('settings.textSize');
     this.#refs.fontFamily.text.textContent = this.#t('settings.font');
-    this.#refs.autoAnalyse.text.textContent = this.#t('settings.autoAnalyse');
     this.#refs.fontFamily.select.querySelectorAll('option').forEach((option) => {
       option.textContent = this.#t(`font.${option.value}`);
     });
@@ -577,7 +579,6 @@ export default class PgnViewer {
       this.#settingOption('evaluation'),
       this.#textScaleOption(),
       this.#fontFamilyOption(),
-      this.#settingOption('autoAnalyse'),
     );
     refs.settings.append(refs.settingsSummary, refs.settingsPanel);
     document.addEventListener('click', (event) => {
@@ -660,7 +661,7 @@ export default class PgnViewer {
     return label;
   }
 
-  // Asks evaluatePosition for the position when auto analyse is on and it has not been asked for yet. The header is
+  // Asks evaluatePosition for the position when evaluation is on and it has not been asked for yet. The header is
   // redrawn when the answer arrives, if the shown position is still the same.
   async #requestAutoEvaluation(fen) {
     if (!this.#evaluatePosition || this.#positionEvaluations.has(fen) || this.#pendingEvaluations.has(fen)) return;
@@ -685,9 +686,9 @@ export default class PgnViewer {
     this.#positionEvaluations.set(fen, evaluation ?? null);
   }
 
-  // The auto analyse answer for the shown position, as returned by evaluatePosition. Null while it is not known.
+  // The evaluatePosition answer for the shown position. Null while it is not known, or when evaluation is off.
   #autoPositionEvaluation() {
-    if (!this.#settings.autoAnalyse) return null;
+    if (!this.#settings.evaluation) return null;
     const fen = this.#board.game.fen();
     if (!this.#positionEvaluations.has(fen)) {
       this.#requestAutoEvaluation(fen);
@@ -696,16 +697,25 @@ export default class PgnViewer {
     return this.#positionEvaluations.get(fen);
   }
 
-  // The auto analyse evaluation of the shown position, formatted for the header. Null while it is not known.
+  // The evaluatePosition evaluation of the shown position, formatted for the header. Null while it is not known.
   #autoEvaluation() {
     return formatPositionEvaluation(this.#autoPositionEvaluation(), this.#locale);
   }
 
-  // The auto analyse evaluation in centipawns for the evaluation bar. A mate fills the bar on its side.
+  // The evaluatePosition evaluation in centipawns for the evaluation bar. A mate fills the bar on its side.
   #autoCentipawns() {
     const evaluation = this.#autoPositionEvaluation();
     if (Number.isInteger(evaluation?.mateIn)) return Math.sign(evaluation.mateIn) * MATE_BAR_CENTIPAWNS;
     return typeof evaluation?.centipawns === 'number' ? evaluation.centipawns : null;
+  }
+
+  // The board shows a best move only in the position it was set for, so it is set again whenever the shown position
+  // changes. Null removes it.
+  #showBestMove(uci) {
+    const fen = this.#board.game.fen();
+    if (this.#shownBestMove?.fen === fen && this.#shownBestMove.uci === uci) return;
+    this.#shownBestMove = { fen, uci };
+    this.#board.setBestMove(uci);
   }
 
   // Asks evaluateGame for every position of the main line in one call, except those the database already evaluates
@@ -793,6 +803,24 @@ export default class PgnViewer {
     return source.evaluationByPly.get(this.#ply) ?? null;
   }
 
+  // The database's best move for the shown main-line position, in UCI, or null. The stored replies are the candidates that
+  // were saved, and the best one is used only when its evaluation equals the position's own: then it is the engine's
+  // best move. Stored evaluations are from White's view, so White picks the highest and Black the lowest.
+  #databaseBestMove() {
+    const source = this.#openingSource;
+    if (!source || this.#line !== this.#game?.line) return null;
+    const replies = source.repliesByPly.get(this.#ply);
+    const positionCentipawns = source.evaluationByPly.get(this.#ply);
+    if (!replies || replies.length === 0 || positionCentipawns === undefined) return null;
+
+    const white = this.#board.game.turn() === 'w';
+    let best = null;
+    for (const reply of replies) {
+      if (!best || (white ? reply.evaluation > best.evaluation : reply.evaluation < best.evaluation)) best = reply;
+    }
+    return best.evaluation === positionCentipawns ? best.move : null;
+  }
+
   #renderOpening() {
     const { opening, openingSection } = this.#refs;
     let parts;
@@ -810,9 +838,15 @@ export default class PgnViewer {
       parts = [headers.Opening, headers.ECO, headers.Date];
       evaluation = pgnEvaluation(headers.Eval);
     }
-    const autoOn = this.#settings.evaluation && this.#settings.autoAnalyse;
-    if (!evaluation && autoOn) evaluation = this.#autoEvaluation();
-    if (centipawns === null && autoOn) centipawns = this.#autoCentipawns();
+    const evaluating = this.#settings.evaluation;
+    const databaseEvaluated = centipawns !== null;
+    if (!evaluation && evaluating) evaluation = this.#autoEvaluation();
+    if (centipawns === null && evaluating) centipawns = this.#autoCentipawns();
+    // The database's best move is used first. Only positions without a database evaluation are asked for, so only
+    // they can get the evaluatePosition best move.
+    let bestMove = evaluating ? this.#databaseBestMove() : null;
+    if (bestMove === null && evaluating && !databaseEvaluated) bestMove = this.#autoPositionEvaluation()?.bestMove ?? null;
+    this.#showBestMove(bestMove);
     this.#board.setEvaluation(this.#settings.evaluation ? centipawns : null);
     const nodes = parts.filter(hasValue);
     if (evaluation && this.#settings.evaluation) {
@@ -822,7 +856,7 @@ export default class PgnViewer {
       nodes.push(el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
     }
     opening.replaceChildren(...nodes.flatMap((part, index) => (index ? [' / ', part] : [part])));
-    const canEvaluateGame = Boolean(this.#game && this.#evaluateGameOption && this.#settings.autoAnalyse);
+    const canEvaluateGame = Boolean(this.#game && this.#evaluateGameOption && this.#settings.evaluation);
     const { evaluateGame } = this.#refs;
     evaluateGame.hidden = !canEvaluateGame;
     evaluateGame.disabled = this.#evaluatingLine !== null && this.#evaluatingLine === this.#game?.line;

@@ -47,10 +47,10 @@ export interface PgnViewerOptions {
   board: PgnBoard;
   details?: boolean;
   locale?: Locale;
-  // With auto analyse on, evaluates the shown position when the game has no evaluation of it. The header and the board's
+  // With evaluation on, evaluates the shown position when the game has no evaluation of it. The header and the board's
   // evaluation bar show the result. Results are from White's view: centipawns, or mateIn (moves to mate, negative when Black mates).
   evaluatePosition?: (fen: string) => Promise<PgnPositionEvaluation | null>;
-  // With auto analyse on, shows a button that evaluates the whole main line in one call. Gets the FENs still missing an
+  // With evaluation on, shows a button that evaluates the whole main line in one call. Gets the FENs still missing an
   // evaluation and returns one result per FEN, in the same order (null where a FEN cannot be evaluated), or null on failure.
   evaluateGame?: (fens: string[]) => Promise<Array<PgnPositionEvaluation | null> | null>;
 }
@@ -58,6 +58,8 @@ export interface PgnViewerOptions {
 export interface PgnPositionEvaluation {
   centipawns: number | null;
   mateIn: number | null;
+  // The best move in UCI (e.g. 'e2e4'). The viewer shows it on the board with setBestMove when it is given.
+  bestMove?: string | null;
 }
 
 export interface PgnEvaluation {
@@ -67,7 +69,14 @@ export interface PgnEvaluation {
 
 export interface PgnOpeningSource {
   game?: { name: string; eco?: string } | null;
-  moves?: { ply: number; name?: string; eco?: string; evaluation?: number | null }[];
+  moves?: {
+    ply: number;
+    name?: string;
+    eco?: string;
+    evaluation?: number | null;
+    // The evaluated moves from this position that the database has, in UCI with centipawns from White's view.
+    replies?: { move: string; evaluation: number }[];
+  }[];
   extra?: string[];
 }
 
