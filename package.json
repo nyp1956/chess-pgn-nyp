@@ -1,6 +1,6 @@
 {
   "name": "chess-pgn-nyp",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": true,
   "type": "module",
   "description": "PGN-visning med header, trækliste og varianter. Brættet leveres af siden (fx chess-board-nyp).",
@@ -19,7 +19,7 @@
     "test": "node --test test/*.test.js",
     "Add": "git add -A",
     "Commit": "git commit -m 'main'",
-    "release:patch": "git pull && npm version patch -m \"chore: release %s\" && git push --follow-tags",    
+    "release:patch": "git pull && npm version patch -m \"chore: release %s\" && git push --follow-tags",
     "release:minor": "git pull && npm version minor -m \"chore: release %s\" && git push --follow-tags",
     "release:major": "git pull && npm version major -m \"chore: release %s\" && git push --follow-tags"
   },
