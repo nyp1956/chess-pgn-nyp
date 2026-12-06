@@ -154,6 +154,10 @@ export default class PgnViewer {
   #moveResults = new Map();
   #pendingBestMoves = new Set();
   #pendingMoves = new Set();
+  // The loadBestMoves option, and the moves it saved by FEN. Empty when none are saved, so it is asked once per FEN.
+  #loadBestMovesOption = null;
+  #savedBestMoves = new Map();
+  #pendingSavedBestMoves = new Set();
   #otherMovesOpen = false;
 
   // options.board: the ChessBoard the page shows; the viewer never creates a board. The page forwards the board's
@@ -189,6 +193,10 @@ export default class PgnViewer {
       throw new TypeError('PgnViewer option evaluateMoves must be a function');
     }
     this.#evaluateMovesOption = options.evaluateMoves ?? null;
+    if (options.loadBestMoves !== undefined && typeof options.loadBestMoves !== 'function') {
+      throw new TypeError('PgnViewer option loadBestMoves must be a function');
+    }
+    this.#loadBestMovesOption = options.loadBestMoves ?? null;
 
     this.element = el('section', 'pgn-viewer');
 
@@ -400,31 +408,12 @@ export default class PgnViewer {
     this.#renderOpening();
   }
 
-  // Plays a move from UCI (e.g. 'e2e4') in the current position and shows the resulting position.
-  // If the move cannot be found in the current line, nothing happens.
-  playMove(uci, fen) {
-    if (!this.#game || !this.#line) return;
-    const chess = new Chess(fen);
+  // Plays a move from UCI (e.g. 'e2e4') from the shown position, as if it were moved on the board.
+  playMove(uci) {
+    if (!this.#line) return;
+    const chess = new Chess(this.#board.game.fen());
     const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
-    if (!move) return;
-    // Try to find this move from the current position in the main line or variants
-    for (const targetLine of [this.#game.line, ...this.#variants]) {
-      if (this.#findAndPlayMove(targetLine, 0, move.san)) return;
-    }
-  }
-
-  #findAndPlayMove(line, plyIndex, san) {
-    if (plyIndex >= line.moves.length) return false;
-    const move = line.moves[plyIndex];
-    if (move.san === san) {
-      this.#navigate(line, plyIndex + 1);
-      return true;
-    }
-    // Check variations
-    for (const variation of move.variations) {
-      if (this.#findAndPlayMove(variation, 0, san)) return true;
-    }
-    return false;
+    if (move) this.#recordSan(move.san, this.#ply);
   }
 
   // Parses typed moves (SAN, variations allowed) from the position on the board and shows them.
@@ -560,9 +549,13 @@ export default class PgnViewer {
   // After a finished game (Result other than *), a move after the end of the main line is kept as a variation.
   // Moves after the end of a variation extend that variation.
   #recordBoardMove(ply) {
-    const san = this.#board.game.history().at(-1);
+    this.#recordSan(this.#board.game.history().at(-1), ply - 1);
+  }
+
+  // Records san as played from position fromPly of the shown line, and shows the result.
+  #recordSan(san, fromPly) {
     const onMainLine = this.#line === this.#game?.line;
-    const target = recordMove(this.#line, ply - 1, san, { finished: onMainLine && this.#isFinished(), root: this.#game?.line ?? this.#line, freeVariants: this.#variants });
+    const target = recordMove(this.#line, fromPly, san, { finished: onMainLine && this.#isFinished(), root: this.#game?.line ?? this.#line, freeVariants: this.#variants });
     this.showLine(target.line, target.ply);
     this.#emitChange('move', san);
   }
@@ -843,13 +836,17 @@ export default class PgnViewer {
   #bestMoveCandidates(fen) {
     if (this.#bestMoveResults.has(fen)) return this.#bestMoveResults.get(fen);
     const stored = this.#line === this.#game?.line ? this.#openingSource?.repliesByPly.get(this.#ply) : undefined;
-    return stored?.length ? stored : null;
+    if (stored?.length) return stored;
+    const saved = this.#savedBestMoves.get(fen);
+    return saved?.length ? saved : null;
   }
 
   // Shows the best moves within BEST_MOVE_WINDOW_CP of the best, from the side to move's view. Without known moves, the
   // Find button is shown instead, and the other moves are listed when their toggle is open.
   #renderBestMoves() {
     const refs = this.#refs;
+    // A hovered move that is replaced here gets no mouseleave, so its preview is cleared now.
+    this.#board.clearPreview();
     refs.bestMovesSection.hidden = !this.#settings.bestMoves || !this.#game;
     if (refs.bestMovesSection.hidden) return;
 
@@ -857,6 +854,8 @@ export default class PgnViewer {
     const whiteToMove = this.#board.game.turn() === 'w';
     const moverCp = (move) => (whiteToMove ? move.evaluation : -move.evaluation);
     const known = this.#bestMoveCandidates(fen);
+    if (known === null) this.#loadSavedBestMoves(fen);
+    const loadingSaved = this.#pendingSavedBestMoves.has(fen);
     const candidates = known ?? [];
     const bestCp = candidates.length ? Math.max(...candidates.map(moverCp)) : null;
     const topMoves = candidates
@@ -865,11 +864,11 @@ export default class PgnViewer {
 
     const searching = this.#pendingBestMoves.has(fen);
     refs.bestMovesTitle.textContent = this.#t('bestMoves.title');
-    refs.bestMovesList.replaceChildren(...topMoves.map((move) => this.#bestMoveItem(fen, whiteToMove, move)));
+    refs.bestMovesList.replaceChildren(...this.#bestMoveItems(fen, whiteToMove, topMoves));
     refs.bestMovesList.hidden = topMoves.length === 0;
     refs.findBestMoves.textContent = this.#t('bestMoves.find');
     refs.findBestMoves.disabled = searching;
-    refs.findBestMoves.hidden = !this.#findBestMovesOption || known !== null;
+    refs.findBestMoves.hidden = !this.#findBestMovesOption || known !== null || loadingSaved;
     const status = searching ? this.#t('bestMoves.searching') : (known !== null && topMoves.length === 0 ? this.#t('bestMoves.none') : '');
     refs.bestMovesStatus.textContent = status;
     refs.bestMovesStatus.hidden = status === '';
@@ -890,12 +889,17 @@ export default class PgnViewer {
     const others = (all ?? [])
       .filter((move) => !topSet.has(move.move))
       .sort((a, b) => moverCp(b) - moverCp(a));
-    refs.otherMovesList.replaceChildren(...others.map((move) => this.#bestMoveItem(fen, whiteToMove, move)));
+    refs.otherMovesList.replaceChildren(...this.#bestMoveItems(fen, whiteToMove, others));
     let otherStatus = '';
     if (this.#pendingMoves.has(fen)) otherStatus = this.#t('bestMoves.evaluating');
     else if (all !== undefined && others.length === 0) otherStatus = this.#t('bestMoves.none');
     refs.otherMovesStatus.textContent = otherStatus;
     refs.otherMovesStatus.hidden = otherStatus === '';
+  }
+
+  // The moves of one list, in the order given. Each is framed with its SAN and evaluation, and the list shows them in a row.
+  #bestMoveItems(fen, whiteToMove, moves) {
+    return moves.map((move) => this.#bestMoveItem(fen, whiteToMove, move));
   }
 
   // One move with its SAN and evaluation from the side to move's view, in the same style as the header's evaluation.
@@ -909,20 +913,15 @@ export default class PgnViewer {
     item.dataset.uci = move.move;
     item.dataset.fen = fen;
     item.style.cursor = 'pointer';
-    item.append(el('span', 'pgn-viewer__best-move-san', san), el('strong', `pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text));
-    item.addEventListener('click', (e) => {
-      e.preventDefault();
-      this.playMove(move.move, fen);
+    item.append(
+      el('span', 'pgn-viewer__best-move-san', san),
+      el('strong', `pgn-viewer__eval pgn-viewer__best-move-eval pgn-viewer__eval--${tone}`, evaluation.text),
+    );
+    item.addEventListener('click', () => this.playMove(move.move));
+    item.addEventListener('mouseenter', () => {
+      this.#board.previewMove(move.move.slice(0, 2), move.move.slice(2, 4), move.move[4] || 'q');
     });
-    item.addEventListener('mouseenter', (e) => {
-      e.preventDefault();
-      this.#board.game.load(fen);
-      this.#board.game.move({ from: move.move.slice(0, 2), to: move.move.slice(2, 4), promotion: move.move[4] || undefined });
-      this.#board.render();
-    });
-    item.addEventListener('mouseleave', () => {
-      this.showLine(this.#line, this.#ply);
-    });
+    item.addEventListener('mouseleave', () => this.#board.clearPreview());
     return item;
   }
 
@@ -960,6 +959,24 @@ export default class PgnViewer {
       cache.delete(cache.keys().next().value);
     }
     cache.set(fen, moves);
+  }
+
+  // Asks loadBestMoves once for the moves saved for the position. A failed call is kept as none, so the render does not
+  // ask again in a loop; the Find button is still shown then.
+  async #loadSavedBestMoves(fen) {
+    if (!this.#loadBestMovesOption || this.#savedBestMoves.has(fen) || this.#pendingSavedBestMoves.has(fen)) return;
+    this.#pendingSavedBestMoves.add(fen);
+    let moves = [];
+    try {
+      const result = await this.#loadBestMovesOption({ fen });
+      if (Array.isArray(result)) moves = result;
+    } catch {
+      // Kept as none.
+    } finally {
+      this.#pendingSavedBestMoves.delete(fen);
+      this.#storeResult(this.#savedBestMoves, fen, moves);
+      this.#renderBestMoves();
+    }
   }
 
   #applyTextScale() {

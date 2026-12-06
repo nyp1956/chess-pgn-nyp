@@ -60,6 +60,9 @@ export interface PgnViewerOptions {
   // Evaluates all legal moves of the shown position quickly, for the other-moves list. Returns the moves from White's
   // view (centipawns), or null on failure. Nothing is saved.
   evaluateMoves?: (args: { fen: string }) => Promise<PgnMoveEvaluation[] | null>;
+  // Gets the moves already saved for a shown position that has no known best moves, from White's view (centipawns). Asked
+  // once per position. A failed call or an empty list shows the findBestMoves button instead.
+  loadBestMoves?: (args: { fen: string }) => Promise<PgnMoveEvaluation[]>;
 }
 
 export interface PgnMoveEvaluation {
