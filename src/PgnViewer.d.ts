@@ -53,6 +53,18 @@ export interface PgnViewerOptions {
   // With evaluation on, shows a button that evaluates the whole main line in one call. Gets the FENs still missing an
   // evaluation and returns one result per FEN, in the same order (null where a FEN cannot be evaluated), or null on failure.
   evaluateGame?: (fens: string[]) => Promise<Array<PgnPositionEvaluation | null> | null>;
+  // With the best moves setting on, finds the best moves of the shown position. Gets the FEN and, on the main line, the
+  // moveId of the game move that reached it, so the engine can save the moves under that move. Returns the moves from
+  // White's view (centipawns), or null on failure.
+  findBestMoves?: (args: { fen: string; moveId: number | null }) => Promise<PgnMoveEvaluation[] | null>;
+  // Evaluates all legal moves of the shown position quickly, for the other-moves list. Returns the moves from White's
+  // view (centipawns), or null on failure. Nothing is saved.
+  evaluateMoves?: (args: { fen: string }) => Promise<PgnMoveEvaluation[] | null>;
+}
+
+export interface PgnMoveEvaluation {
+  move: string;
+  evaluation: number;
 }
 
 export interface PgnPositionEvaluation {
@@ -71,6 +83,8 @@ export interface PgnOpeningSource {
   game?: { name: string; eco?: string } | null;
   moves?: {
     ply: number;
+    // The game move (id) that reached this position, used to save the engine's best moves under it.
+    moveId?: number;
     name?: string;
     eco?: string;
     evaluation?: number | null;
