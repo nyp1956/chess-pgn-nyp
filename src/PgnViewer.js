@@ -297,7 +297,8 @@ export default class PgnViewer {
   // else the last earlier move's opening, else the game's. A variation keeps the last opening shown. The evaluation is
   // only shown on the main-line move itself, and is also set on the board's evaluation bar, where a move without one
   // shows the evaluatePosition value instead. extra are texts shown after
-  // the opening, e.g. the date. Call with no arguments or null to show the PGN's Opening tags again.
+  // the opening, e.g. the date. Call with no arguments or null to show the PGN's Opening tags again. With evaluation on,
+  // the main line is evaluated in the background through evaluateGame.
   setOpenings(source = null) {
     console.info('[pgn-debug] setOpenings', source);
     if (source === null) {
@@ -318,6 +319,8 @@ export default class PgnViewer {
       this.#openingSource = { game, byPly, evaluationByPly, repliesByPly, moveIdByPly, extra: source.extra ?? [], lastShown: null };
     }
     this.#renderOpening();
+    // The whole main line is evaluated in the background, as the button does, while evaluation is on.
+    if (source !== null && this.#settings.evaluation) this.#evaluateGame();
   }
 
   // Changes whether the SAN is shown with figurines. Used by the page to follow its own notation setting.
@@ -831,6 +834,11 @@ export default class PgnViewer {
     return refs.bestMovesSection;
   }
 
+  // Whether the shown position is on the loaded main line, whose replies came with the game (none is an empty list).
+  #hasGameReplies() {
+    return this.#line === this.#game?.line && Boolean(this.#openingSource?.repliesByPly.has(this.#ply));
+  }
+
   // The best moves known for the shown position as [{ move, evaluation }] from White's view: the last Find result, else
   // the stored replies on the main line. Null when neither is known.
   #bestMoveCandidates(fen) {
@@ -854,7 +862,7 @@ export default class PgnViewer {
     const whiteToMove = this.#board.game.turn() === 'w';
     const moverCp = (move) => (whiteToMove ? move.evaluation : -move.evaluation);
     const known = this.#bestMoveCandidates(fen);
-    if (known === null) this.#loadSavedBestMoves(fen);
+    if (known === null && !this.#hasGameReplies()) this.#loadSavedBestMoves(fen);
     const loadingSaved = this.#pendingSavedBestMoves.has(fen);
     const candidates = known ?? [];
     const bestCp = candidates.length ? Math.max(...candidates.map(moverCp)) : null;
@@ -902,9 +910,9 @@ export default class PgnViewer {
     return moves.map((move) => this.#bestMoveItem(fen, whiteToMove, move));
   }
 
-  // One move with its SAN and evaluation from the side to move's view, in the same style as the header's evaluation.
+  // One move with its SAN and evaluation from White's view, like the header's evaluation: + is good for White, - for Black.
   #bestMoveItem(fen, whiteToMove, move) {
-    const evaluation = formatEvaluation(move.evaluation * (whiteToMove ? 1 : -1) / 100, this.#locale);
+    const evaluation = formatEvaluation(move.evaluation / 100, this.#locale);
     let tone = 'neutral';
     if (evaluation.sign > 0) tone = 'positive';
     else if (evaluation.sign < 0) tone = 'negative';
