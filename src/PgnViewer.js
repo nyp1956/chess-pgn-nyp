@@ -88,30 +88,6 @@ const isTextScale = (value) => Number.isInteger(value)
   && value <= TEXT_SCALE.max
   && value % TEXT_SCALE.step === 0;
 
-function loadSettings() {
-  try {
-    const saved = JSON.parse(globalThis.localStorage.getItem(SETTINGS_KEY)) ?? {};
-    return {
-      variationList: saved.variationList === true,
-      figurine: saved.figurine !== false,
-      evaluation: saved.evaluation !== false,
-      bestMoves: saved.bestMoves === true,
-      textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
-      fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
-    };
-  } catch {
-    return { ...DEFAULT_SETTINGS };
-  }
-}
-
-function saveSettings(settings) {
-  try {
-    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    // Storage can be blocked or full; the choice still applies for this page view.
-  }
-}
-
 function containsLine(line, target) {
   return line === target
     || line.moves.some((move) => move.variations.some((variation) => containsLine(variation, target)))
@@ -136,7 +112,7 @@ export default class PgnViewer {
   #openingSource = null;
   #refs = {};
   #locale;
-  #settings = loadSettings();
+  #settings = this.#loadSettings();
   #evaluatePosition = null;
   #evaluateGameOption = null;
   // The evaluatePosition results by FEN, oldest first. A null result means the position cannot be evaluated.
@@ -220,6 +196,30 @@ export default class PgnViewer {
     this.#applyLocale();
   }
 
+  #loadSettings() {
+    try {
+      const saved = JSON.parse(globalThis.localStorage.getItem(SETTINGS_KEY)) ?? {};
+      return {
+        variationList: saved.variationList === true,
+        figurine: saved.figurine !== false,
+        evaluation: saved.evaluation !== false,
+        bestMoves: saved.bestMoves === true,
+        textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
+        fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
+      };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  #saveSettings(settings) {
+    try {
+      globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      // Storage can be blocked or full; the choice still applies for this page view.
+    }
+  }
+
   get locale() {
     return this.#locale;
   }
@@ -233,7 +233,7 @@ export default class PgnViewer {
   setTextScale(percent) {
     if (!isTextScale(percent)) throw new RangeError(`Unknown text size: ${percent}`);
     this.#settings = { ...this.#settings, textScale: percent };
-    saveSettings(this.#settings);
+    this.#saveSettings(this.#settings);
     this.#refs.textScale.input.value = String(percent);
     this.#applyTextScale();
     this.element.dispatchEvent(new CustomEvent('textscalechange', { bubbles: true, detail: { textScale: percent } }));
@@ -248,7 +248,7 @@ export default class PgnViewer {
   setFontFamily(name) {
     if (!isFontFamily(name)) throw new RangeError(`Unknown font: ${name}`);
     this.#settings = { ...this.#settings, fontFamily: name };
-    saveSettings(this.#settings);
+    this.#saveSettings(this.#settings);
     this.#refs.fontFamily.select.value = name;
     this.#applyFontFamily();
     this.element.dispatchEvent(new CustomEvent('fontfamilychange', { bubbles: true, detail: { fontFamily: name } }));
@@ -1121,7 +1121,7 @@ export default class PgnViewer {
 
   #setSetting(name, value) {
     this.#settings = { ...this.#settings, [name]: value };
-    saveSettings(this.#settings);
+    this.#saveSettings(this.#settings);
     if (this.#game) this.#renderMoves();
     this.#renderOpening();
   }
