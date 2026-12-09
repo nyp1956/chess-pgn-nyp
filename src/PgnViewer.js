@@ -94,6 +94,21 @@ function containsLine(line, target) {
     || (line.endVariations ?? []).some((variation) => containsLine(variation, target));
 }
 
+// A line from the backend's moves. Extra fields of a move (id, opening, eval, best_moves, ...) are kept as given.
+// A variation is a list of moves that starts from the position before the move it is an alternative to.
+function lineFromJson(moves, startFen) {
+  const chess = new Chess(startFen);
+  const line = { startFen, moves: [] };
+  for (const item of moves) {
+    const fenBefore = chess.fen();
+    const move = { ...item, san: null, color: chess.turn(), moveNumber: chess.moveNumber(), fenBefore, variations: [] };
+    move.san = chess.move(item.san).san;
+    move.variations = (item.variations ?? []).map((variation) => lineFromJson(variation, fenBefore));
+    line.moves.push(move);
+  }
+  return line;
+}
+
 export { NAGS };
 export { createEditBar } from './EditBar.js';
 export { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
@@ -363,6 +378,20 @@ export default class PgnViewer {
   loadPgn(text) {
     const games = parsePgn(text, { locale: this.#locale });
     if (games.length === 0) throw new Error(this.#t('error.noGames'));
+    this.#setGames(games);
+    return games.length;
+  }
+
+  // Shows one game in the backend's JSON format: headers (PGN tag names), result, opening ({ name, eco }, not shown
+  // in the header) and moves (see lineFromJson). Returns 1, like loadPgn.
+  loadGameJson(data) {
+    const headers = data.headers ?? {};
+    const line = lineFromJson(data.moves ?? [], headers.FEN ?? new Chess().fen());
+    this.#setGames([{ headers, result: headers.Result ?? null, opening: data.opening ?? null, line }]);
+    return 1;
+  }
+
+  #setGames(games) {
     this.#games = games;
     this.#variants = [];
     this.#openingLine = null;
@@ -370,7 +399,6 @@ export default class PgnViewer {
     this.#renderGameOptions();
     this.#refs.select.hidden = games.length < 2;
     this.showGame(0);
-    return games.length;
   }
 
   // Starts a new empty game from the start position: the loaded games, variations and header are removed, and the

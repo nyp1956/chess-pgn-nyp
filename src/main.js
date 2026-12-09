@@ -16,6 +16,27 @@ const SAMPLE_PGN = `[Event "Eksempelturnering"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 {Morphy-forsvaret} 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O (8... Na5 9. Bc2 c5) 9. h3 Nb8 10. d4 Nbd7 1-0`;
 
+// Same game as the PGN sample, in the backend JSON shape: standard tag names plus one move list.
+const SAMPLE_JSON = `{
+  "headers": {
+    "Event": "Eksempelturnering",
+    "Site": "København",
+    "Date": "2024.05.12",
+    "Round": "3",
+    "White": "Hansen, Mette",
+    "Black": "Larsen, Jens",
+    "Result": "1-0"
+  },
+  "moves": [
+    { "san": "e4", "variations": [[{ "san": "d4" }]] },
+    { "san": "e5", "variations": [[{ "san": "c5" }]] },
+    { "san": "Nf3" },
+    { "san": "Nc6" },
+    { "san": "Bb5" },
+    { "san": "a6" }
+  ]
+}`;
+
 const root = document.querySelector('#pgn-root');
 const boardRoot = document.querySelector('#board-root');
 const locale = detectLocale();
@@ -83,9 +104,21 @@ function load(text) {
   }
 }
 
+function loadJson(text) {
+  try {
+    viewer.loadGameJson(JSON.parse(text));
+    clearError();
+  } catch (error) {
+    showError(error);
+  }
+}
+
 fileInput.addEventListener('change', async () => {
   const file = fileInput.files[0];
-  if (file) load(await file.text());
+  if (!file) return;
+  const text = await file.text();
+  if (file.name.toLowerCase().endsWith('.json')) loadJson(text);
+  else load(text);
 });
 
 document.querySelector('#load-text').addEventListener('click', () => load(textInput.value));
@@ -93,6 +126,7 @@ document.querySelector('#load-sample').addEventListener('click', () => {
   textInput.value = SAMPLE_PGN;
   load(SAMPLE_PGN);
 });
+document.querySelector('#load-json-sample').addEventListener('click', () => loadJson(SAMPLE_JSON));
 document.querySelector('#clear-game').addEventListener('click', () => {
   viewer.clear();
   fileInput.value = '';

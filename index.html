@@ -21,7 +21,7 @@
         <div class="pgn-app__row">
           <label class="pgn-app__file">
             <span data-i18n="load.file">PGN-fil</span>
-            <input type="file" id="pgn-file" accept=".pgn,.txt,text/plain" />
+            <input type="file" id="pgn-file" accept=".pgn,.txt,.json,text/plain,application/json" />
           </label>
           <label class="pgn-app__size">
             <span data-i18n="load.width">Brætbredde</span>
@@ -53,6 +53,7 @@
         <div class="pgn-app__row">
           <button type="button" id="load-text" data-i18n="load.text">Indlæs tekst</button>
           <button type="button" id="load-sample" data-i18n="load.example">Eksempel</button>
+          <button type="button" id="load-json-sample" data-i18n="load.jsonExample">Eksempel JSON</button>
         </div>
         <p id="pgn-error" class="pgn-app__error" role="alert" hidden></p>
       </section>

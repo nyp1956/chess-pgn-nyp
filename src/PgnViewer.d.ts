@@ -185,6 +185,7 @@ export default class PgnViewer {
   setOpeningLine(parts?: string[], evaluation?: PgnEvaluation | null): void;
   setOpenings(source?: PgnOpeningSource | null): void;
   loadPgn(text: string): number;
+  loadGameJson(data: { headers?: Record<string, string>; opening?: { name?: string; eco?: string } | null; moves?: unknown[] }): number;
   getPgn(): string;
   clear(): void;
   showGame(index: number): void;
