@@ -26,7 +26,7 @@ board.element.addEventListener('chessboard:change', (event) => viewer.handleBoar
 viewer.setLocale('en');           // changes the viewer's language at runtime
 board.configure({ locale: 'en' }); // the page sets the board's language itself
 viewer.loadPgn(pgnText);          // loads all games in the text; removes the opening line and openings set for the previous game
-viewer.loadGameJson(gameJson);    // loads one game from { headers, opening, moves }: headers use the PGN tag names, moves are [{ san, variations }] with variations as lists of moves; returns 1
+viewer.loadGameJson(gameJson);    // loads one game from { headers, opening, moves }: headers use the PGN tag names, moves are [{ san, variations, best_moves }] with variations as lists of moves and best_moves as [{ san, score_cp }] from White's view, shown as best moves after the move; `opening` is kept on the game but not shown; returns 1
 viewer.showGame(0);               // selects a game (index)
 viewer.showLine(line, ply);       // shows a line from parsing; ply is the move that should be current
 viewer.addVariant('1. d4 d5 2. c4 (2. Nf3)'); // variation from the board's current position
@@ -43,6 +43,7 @@ viewer.setFontFamily('serif');    // 'default', 'serif', 'verdana' or 'mono'; re
 viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PGN game (e.g. built by the page); ply defaults to the last move; headers are also written to the board's Download PGN, and headers and result are shown with options.details. A result other than '*' ends the game, so a move after the last move becomes a variation; pass inProgress: true while the game is being entered, so moves extend the line
 viewer.setOpeningLine(['Ruy Lopez', 'C84'], { text: '+0,4', sign: 1 }); // opening line in the header (options.details); no arguments shows the PGN's Opening tags again
 viewer.setFigurine(true);         // figurine (♘) or letter (N) piece symbols; not saved in the browser
+viewer.setBestMoves(true);        // shows the best moves section (the gear's "Bedste træk"); not saved in the browser
 viewer.clear();                   // starts a new empty game from the start position; games, variations and header are removed, and moves played on the board are recorded in it
 viewer.settingsElement;           // the gear panel (in the title row); the page may move it, as the demo page does to its mini menu
 viewer.board;                     // the board passed in options.board
@@ -124,4 +125,4 @@ Supported languages are Danish (`da`) and English (`en`). The language is an app
 - `src/StudyMenu.js` – the study menu (`createStudyMenu`): new game, header form, save, status and settings. Styled by `src/styles/study-menu.scss`.
 - `src/styles/page.scss` – page-level styling (`body`, `*`, `h1`/`h2`) for the demo page only; it is imported by `src/main.js`, not by the package entry point.
 - `src/styles/_tokens.scss` – colour variables shared by the stylesheets.
-- `src/main.js` – setup of the demo page: creates the board (`chess-board-nyp`, a devDependency used only by the demo), passes it to the viewer, example PGN and example JSON ("Eksempel JSON", the same game as the JSON shape of `loadGameJson`), file selection (a `.json` file is loaded with `loadGameJson`) and the variation form.
+- `src/main.js` – setup of the demo page: creates the board (`chess-board-nyp`, a devDependency used only by the demo), passes it to the viewer, example PGN and example JSON ("Eksempel JSON", a short game in the JSON shape of `loadGameJson`), file selection (a `.json` file is loaded with `loadGameJson`) and the variation form.

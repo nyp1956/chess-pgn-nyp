@@ -109,6 +109,23 @@ function lineFromJson(moves, startFen) {
   return line;
 }
 
+// The best_moves of each move as replies from the position after it, keyed by its ply (the moves played). The SAN is
+// converted to UCI, and score_cp is used as the evaluation, from White's view. A move without best_moves is left out.
+function bestMovesFromJson(moves, line) {
+  return line.moves.flatMap((move, index) => {
+    if (!Array.isArray(moves[index].best_moves)) return [];
+    const after = new Chess(move.fenBefore);
+    after.move(move.san);
+    const replies = moves[index].best_moves
+      .filter((best) => Number.isFinite(best.score_cp))
+      .map((best) => {
+        const reply = new Chess(after.fen()).move(best.san);
+        return { move: reply.from + reply.to + (reply.promotion ?? ''), evaluation: best.score_cp };
+      });
+    return [{ ply: index + 1, replies }];
+  });
+}
+
 export { NAGS };
 export { createEditBar } from './EditBar.js';
 export { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
@@ -345,6 +362,14 @@ export default class PgnViewer {
     if (this.#game) this.#renderMoves();
   }
 
+  // Shows or hides the best moves section, as its gear option does. Used by the page to turn it on; not saved in the browser.
+  setBestMoves(enabled) {
+    this.#settings = { ...this.#settings, bestMoves: Boolean(enabled) };
+    this.#refs.bestMoves.input.checked = this.#settings.bestMoves;
+    if (this.#game) this.#renderMoves();
+    this.#renderOpening();
+  }
+
   get board() {
     return this.#board;
   }
@@ -383,11 +408,14 @@ export default class PgnViewer {
   }
 
   // Shows one game in the backend's JSON format: headers (PGN tag names), result, opening ({ name, eco }, not shown
-  // in the header) and moves (see lineFromJson). Returns 1, like loadPgn.
+  // in the header) and moves (see lineFromJson, and bestMovesFromJson for their best_moves). Returns 1, like loadPgn.
   loadGameJson(data) {
     const headers = data.headers ?? {};
-    const line = lineFromJson(data.moves ?? [], headers.FEN ?? new Chess().fen());
+    const moves = data.moves ?? [];
+    const line = lineFromJson(moves, headers.FEN ?? new Chess().fen());
+    const replies = bestMovesFromJson(moves, line);
     this.#setGames([{ headers, result: headers.Result ?? null, opening: data.opening ?? null, line }]);
+    this.setOpenings({ moves: replies });
     return 1;
   }
 

@@ -181,6 +181,7 @@ export default class PgnViewer {
   setLocale(locale: Locale): void;
   setTextScale(percent: number): void;
   setFigurine(enabled: boolean): void;
+  setBestMoves(enabled: boolean): void;
   setMainLine(line: PgnLine, ply?: number, options?: { headers?: Record<string, string>; result?: string | null; inProgress?: boolean }): void;
   setOpeningLine(parts?: string[], evaluation?: PgnEvaluation | null): void;
   setOpenings(source?: PgnOpeningSource | null): void;

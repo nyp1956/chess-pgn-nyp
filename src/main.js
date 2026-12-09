@@ -16,7 +16,7 @@ const SAMPLE_PGN = `[Event "Eksempelturnering"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 {Morphy-forsvaret} 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O (8... Na5 9. Bc2 c5) 9. h3 Nb8 10. d4 Nbd7 1-0`;
 
-// Same game as the PGN sample, in the backend JSON shape: standard tag names plus one move list.
+// Two moves in the backend JSON shape: standard tag names plus one move list.
 const SAMPLE_JSON = `{
   "headers": {
     "Event": "Eksempelturnering",
@@ -25,16 +25,47 @@ const SAMPLE_JSON = `{
     "Round": "3",
     "White": "Hansen, Mette",
     "Black": "Larsen, Jens",
-    "Result": "1-0"
+    "Result": "1-0",
+    "Moment": "Dette"
   },
   "moves": [
-    { "san": "e4", "variations": [[{ "san": "d4" }]] },
-    { "san": "e5", "variations": [[{ "san": "c5" }]] },
-    { "san": "Nf3" },
-    { "san": "Nc6" },
-    { "san": "Bb5" },
-    { "san": "a6" }
-  ]
+    { 
+      "id": 10, 
+      "san": "e4", 
+      "opening": 
+      "King's Pawn Game", 
+      "eval": 4,
+      "is_analysed": true, 
+      "comment": null, 
+      "nags": [], 
+      "best_moves": [
+        {
+          "id": 3822,
+          "san": "e5",
+          "eval": 12,
+          "score_cp": 120,
+          "mate_in": null
+      },
+      {
+          "id": 3833,
+          "san": "c5",
+          "eval": 11,
+          "score_cp": 110,
+          "mate_in": null
+      }], 
+      "variations": [] 
+    },
+    {
+       "id": 100, 
+      "san": "c5", 
+      "opening": 
+      "King's Pawn Game", 
+      "eval": -4,
+      "is_analysed": true, 
+      "comment": null, 
+      "nags": []
+      }
+   ]
 }`;
 
 const root = document.querySelector('#pgn-root');
@@ -43,6 +74,7 @@ const locale = detectLocale();
 // The page owns the board: the viewer shows and reads it, but never creates one.
 const board = new ChessBoard(boardRoot, { locale, controls: true, promotion: 'ask' });
 const viewer = new PgnViewer(root, { board, details: true, locale });
+viewer.setBestMoves(true);
 board.element.addEventListener('chessboard:change', (event) => viewer.handleBoardChange(event.detail));
 // The settings gear is shown in the page's mini menu, to the right of the clear button.
 document.querySelector('#menu-settings').append(viewer.settingsElement);
