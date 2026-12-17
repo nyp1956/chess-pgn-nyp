@@ -349,7 +349,9 @@
 
 .pgn-viewer__best-moves { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid $line; }
 .pgn-viewer__best-moves[hidden] { display: none; }
+.pgn-viewer__best-moves-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
 .pgn-viewer__best-moves-title { margin: 0 0 8px; color: $teal; font-size: calc(0.74rem * var(--text-scale)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.pgn-viewer__best-moves-header .pgn-viewer__best-moves-title { margin: 0; }
 .pgn-viewer__best-moves-status { margin: 0 0 8px; color: $muted; font-size: calc(0.8rem * var(--text-scale)); }
 .pgn-viewer__best-moves-status[hidden], .pgn-viewer__best-moves-list[hidden] { display: none; }
 .pgn-viewer__best-moves-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }

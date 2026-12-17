@@ -44,6 +44,7 @@ viewer.setMainLine(line, ply, { headers, result }); // shows a line without a PG
 viewer.setOpeningLine(['Ruy Lopez', 'C84'], { text: '+0,4', sign: 1 }); // opening line in the header (options.details); no arguments shows the PGN's Opening tags again
 viewer.setFigurine(true);         // figurine (♘) or letter (N) piece symbols; not saved in the browser
 viewer.setBestMoves(true);        // shows the best moves section (the gear's "Bedste træk"); not saved in the browser
+viewer.setBestMoveWindowCp(50);   // best moves shown are within this many centipawns of the best one (10–200 in steps of 10, default 50; other values throw a RangeError); the gear's slider sets it too and saves it in the browser; dispatches a bubbling `bestmovewindowchange` event on viewer.element with event.detail.bestMoveWindowCp
 viewer.clear();                   // starts a new empty game from the start position; games, variations and header are removed, and moves played on the board are recorded in it
 viewer.settingsElement;           // the gear panel (in the title row); the page may move it, as the demo page does to its mini menu
 viewer.board;                     // the board passed in options.board

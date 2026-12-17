@@ -6,8 +6,9 @@ import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n
 const POSITION_CACHE_LIMIT = 1000;
 // Shown on the evaluation bar for a mate; the board's bar is full at about 1000 centipawns.
 const MATE_BAR_CENTIPAWNS = 10000;
-// The best moves shown are within this many centipawns of the best move, from the side to move's view.
-const BEST_MOVE_WINDOW_CP = 50;
+// The best moves shown are within this many centipawns of the best move, from the side to move's view. The settings
+// change it; the default is 50.
+const BEST_MOVE_WINDOW = { min: 10, max: 200, step: 10, default: 50 };
 
 const EVENT_TAGS = ['Event', 'Site', 'EventDate', 'Round'];
 const OPENING_TAGS = ['Opening', 'ECO', 'Date', 'Eval'];
@@ -81,12 +82,18 @@ const DEFAULT_SETTINGS = {
   bestMoves: false,
   textScale: TEXT_SCALE.default,
   fontFamily: 'default',
+  bestMoveWindowCp: BEST_MOVE_WINDOW.default,
 };
 
 const isTextScale = (value) => Number.isInteger(value)
   && value >= TEXT_SCALE.min
   && value <= TEXT_SCALE.max
   && value % TEXT_SCALE.step === 0;
+
+const isBestMoveWindow = (value) => Number.isInteger(value)
+  && value >= BEST_MOVE_WINDOW.min
+  && value <= BEST_MOVE_WINDOW.max
+  && value % BEST_MOVE_WINDOW.step === 0;
 
 function containsLine(line, target) {
   return line === target
@@ -238,6 +245,7 @@ export default class PgnViewer {
         bestMoves: saved.bestMoves === true,
         textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
         fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
+        bestMoveWindowCp: isBestMoveWindow(saved.bestMoveWindowCp) ? saved.bestMoveWindowCp : BEST_MOVE_WINDOW.default,
       };
     } catch {
       return { ...DEFAULT_SETTINGS };
@@ -269,6 +277,21 @@ export default class PgnViewer {
     this.#refs.textScale.input.value = String(percent);
     this.#applyTextScale();
     this.element.dispatchEvent(new CustomEvent('textscalechange', { bubbles: true, detail: { textScale: percent } }));
+  }
+
+  get bestMoveWindowCp() {
+    return this.#settings.bestMoveWindowCp;
+  }
+
+  // Sets how many centipawns a best move may be below the best move (10-200 in steps of 10). The choice is remembered
+  // in the browser. Dispatches 'bestmovewindowchange' on the viewer element.
+  setBestMoveWindowCp(cp) {
+    if (!isBestMoveWindow(cp)) throw new RangeError(`Unknown best move window: ${cp}`);
+    this.#settings = { ...this.#settings, bestMoveWindowCp: cp };
+    this.#saveSettings(this.#settings);
+    this.#refs.bestMoveWindow.input.value = String(cp);
+    this.#renderBestMoves();
+    this.element.dispatchEvent(new CustomEvent('bestmovewindowchange', { bubbles: true, detail: { bestMoveWindowCp: cp } }));
   }
 
   get fontFamily() {
@@ -640,6 +663,7 @@ export default class PgnViewer {
     this.#refs.evaluation.text.textContent = this.#t('settings.evaluation');
     this.#refs.bestMoves.text.textContent = this.#t('settings.bestMoves');
     this.#refs.textScale.text.textContent = this.#t('settings.textSize');
+    this.#refs.bestMoveWindow.text.textContent = this.#t('settings.bestMoveWindow');
     this.#refs.fontFamily.text.textContent = this.#t('settings.font');
     this.#refs.fontFamily.select.querySelectorAll('option').forEach((option) => {
       option.textContent = this.#t(`font.${option.value}`);
@@ -692,6 +716,7 @@ export default class PgnViewer {
       this.#settingOption('evaluation'),
       this.#settingOption('bestMoves'),
       this.#textScaleOption(),
+      this.#bestMoveWindowOption(),
       this.#fontFamilyOption(),
     );
     refs.settings.append(refs.settingsSummary, refs.settingsPanel);
@@ -756,6 +781,21 @@ export default class PgnViewer {
     const label = el('label', 'pgn-viewer__text-size');
     label.append(text, input);
     this.#refs.textScale = { input, text };
+    return label;
+  }
+
+  #bestMoveWindowOption() {
+    const input = el('input');
+    input.type = 'range';
+    input.min = String(BEST_MOVE_WINDOW.min);
+    input.max = String(BEST_MOVE_WINDOW.max);
+    input.step = String(BEST_MOVE_WINDOW.step);
+    input.value = String(this.#settings.bestMoveWindowCp);
+    input.addEventListener('input', () => this.setBestMoveWindowCp(Number(input.value)));
+    const text = el('span');
+    const label = el('label', 'pgn-viewer__text-size');
+    label.append(text, input);
+    this.#refs.bestMoveWindow = { input, text };
     return label;
   }
 
@@ -873,12 +913,14 @@ export default class PgnViewer {
     const refs = this.#refs;
     refs.bestMovesSection = el('section', 'pgn-viewer__best-moves');
     refs.bestMovesSection.hidden = true;
+    refs.bestMovesHeader = el('div', 'pgn-viewer__best-moves-header');
     refs.bestMovesTitle = el('h4', 'pgn-viewer__best-moves-title');
     refs.bestMovesStatus = el('p', 'pgn-viewer__best-moves-status');
     refs.bestMovesList = el('ol', 'pgn-viewer__best-moves-list');
     refs.findBestMoves = el('button', 'pgn-viewer__best-moves-find');
     refs.findBestMoves.type = 'button';
     refs.findBestMoves.addEventListener('click', () => this.#findBestMoves());
+    refs.bestMovesHeader.append(refs.bestMovesTitle, refs.findBestMoves);
     refs.otherMoves = el('div', 'pgn-viewer__other-moves');
     refs.otherMovesToggle = el('button', 'pgn-viewer__other-moves-toggle');
     refs.otherMovesToggle.type = 'button';
@@ -886,7 +928,7 @@ export default class PgnViewer {
     refs.otherMovesStatus = el('p', 'pgn-viewer__best-moves-status');
     refs.otherMovesList = el('ol', 'pgn-viewer__best-moves-list pgn-viewer__other-moves-list');
     refs.otherMoves.append(refs.otherMovesToggle, refs.otherMovesStatus, refs.otherMovesList);
-    refs.bestMovesSection.append(refs.bestMovesTitle, refs.bestMovesStatus, refs.bestMovesList, refs.findBestMoves, refs.otherMoves);
+    refs.bestMovesSection.append(refs.bestMovesHeader, refs.bestMovesStatus, refs.bestMovesList, refs.otherMoves);
     return refs.bestMovesSection;
   }
 
@@ -905,7 +947,7 @@ export default class PgnViewer {
     return saved?.length ? saved : null;
   }
 
-  // Shows the best moves within BEST_MOVE_WINDOW_CP of the best, from the side to move's view. Without known moves, the
+  // Shows the best moves within the chosen window of the best, from the side to move's view. Without known moves, the
   // Find button is shown instead, and the other moves are listed when their toggle is open.
   #renderBestMoves() {
     const refs = this.#refs;
@@ -923,16 +965,17 @@ export default class PgnViewer {
     const candidates = known ?? [];
     const bestCp = candidates.length ? Math.max(...candidates.map(moverCp)) : null;
     const topMoves = candidates
-      .filter((move) => moverCp(move) >= bestCp - BEST_MOVE_WINDOW_CP)
+      .filter((move) => moverCp(move) >= bestCp - this.#settings.bestMoveWindowCp)
       .sort((a, b) => moverCp(b) - moverCp(a));
 
     const searching = this.#pendingBestMoves.has(fen);
     refs.bestMovesTitle.textContent = this.#t('bestMoves.title');
     refs.bestMovesList.replaceChildren(...this.#bestMoveItems(fen, whiteToMove, topMoves));
     refs.bestMovesList.hidden = topMoves.length === 0;
-    refs.findBestMoves.textContent = this.#t('bestMoves.find');
+    // Once moves are known, the same button asks the engine again as Retry.
+    refs.findBestMoves.textContent = this.#t(known === null ? 'bestMoves.find' : 'bestMoves.retry');
     refs.findBestMoves.disabled = searching;
-    refs.findBestMoves.hidden = !this.#findBestMovesOption || known !== null || loadingSaved;
+    refs.findBestMoves.hidden = !this.#findBestMovesOption || loadingSaved;
     const status = searching ? this.#t('bestMoves.searching') : (known !== null && topMoves.length === 0 ? this.#t('bestMoves.none') : '');
     refs.bestMovesStatus.textContent = status;
     refs.bestMovesStatus.hidden = status === '';

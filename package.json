@@ -17,8 +17,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
-    "Add": "git add -A",
-    "Commit": "git commit -m 'main'",
+    "Save": "git add -A && git commit -m 'main'",
     "release:patch": "git pull && npm version patch -m \"chore: release %s\" && git push --follow-tags",
     "release:minor": "git pull && npm version minor -m \"chore: release %s\" && git push --follow-tags",
     "release:major": "git pull && npm version major -m \"chore: release %s\" && git push --follow-tags"

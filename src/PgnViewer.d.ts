@@ -55,7 +55,7 @@ export interface PgnViewerOptions {
   evaluateGame?: (fens: string[]) => Promise<Array<PgnPositionEvaluation | null> | null>;
   // With the best moves setting on, finds the best moves of the shown position. Gets the FEN and, on the main line, the
   // moveId of the game move that reached it, so the engine can save the moves under that move. Returns the moves from
-  // White's view (centipawns), or null on failure.
+  // White's view (centipawns), or null on failure. Once moves are known, the button asks again as Retry.
   findBestMoves?: (args: { fen: string; moveId: number | null }) => Promise<PgnMoveEvaluation[] | null>;
   // Evaluates all legal moves of the shown position quickly, for the other-moves list. Returns the moves from White's
   // view (centipawns), or null on failure. Nothing is saved.
@@ -172,6 +172,7 @@ export default class PgnViewer {
   readonly locale: Locale;
   readonly textScale: number;
   readonly fontFamily: string;
+  readonly bestMoveWindowCp: number;
   readonly settingsElement: HTMLElement;
   readonly ply: number;
   // The comment and NAGs of the shown position's move (the line's comment at the start position).
@@ -180,6 +181,7 @@ export default class PgnViewer {
 
   setLocale(locale: Locale): void;
   setTextScale(percent: number): void;
+  setBestMoveWindowCp(cp: number): void;
   setFigurine(enabled: boolean): void;
   setBestMoves(enabled: boolean): void;
   setMainLine(line: PgnLine, ply?: number, options?: { headers?: Record<string, string>; result?: string | null; inProgress?: boolean }): void;

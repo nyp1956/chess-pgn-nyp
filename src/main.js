@@ -16,56 +16,72 @@ const SAMPLE_PGN = `[Event "Eksempelturnering"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 {Morphy-forsvaret} 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O (8... Na5 9. Bc2 c5) 9. h3 Nb8 10. d4 Nbd7 1-0`;
 
-// Two moves in the backend JSON shape: standard tag names plus one move list.
+// Every input the backend JSON shape accepts: standard tags (also FEN), a top-level opening, and moves with
+// comment, nags, variations, best_moves and extra fields. The moves are legal from the FEN start position.
 const SAMPLE_JSON = `{
   "headers": {
     "Event": "Eksempelturnering",
     "Site": "København",
     "Date": "2024.05.12",
+    "EventDate": "2024.05.10",
     "Round": "3",
     "White": "Hansen, Mette",
+    "WhiteElo": "2110",
     "Black": "Larsen, Jens",
+    "BlackElo": "2045",
     "Result": "1-0",
-    "Moment": "Dette"
+    "FEN": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "MyTag": "eksempel"
   },
+  "opening": { "name": "King's Pawn Game", "eco": "B00" },
   "moves": [
-    { 
-      "id": 10, 
-      "san": "e4", 
-      "opening": 
-      "King's Pawn Game", 
+    {
+      "id": 10,
+      "san": "e4",
+      "opening": "King's Pawn Game",
       "eval": 4,
-      "is_analysed": true, 
-      "comment": null, 
-      "nags": [], 
+      "is_analysed": true,
+      "comment": "Det mest almindelige første træk.",
+      "nags": [1, 14],
       "best_moves": [
-        {
-          "id": 3822,
-          "san": "e5",
-          "eval": 12,
-          "score_cp": 120,
-          "mate_in": null
-      },
-      {
-          "id": 3833,
-          "san": "c5",
-          "eval": 11,
-          "score_cp": 110,
-          "mate_in": null
-      }], 
-      "variations": [] 
+        { "id": 3822, "san": "e5", "eval": 12, "score_cp": 120, "mate_in": null },
+        { "id": 3833, "san": "c5", "eval": 11, "score_cp": 110, "mate_in": null }
+      ],
+      "variations": [
+        [
+          { "id": 11, "san": "d4", "eval": 3, "is_analysed": false, "comment": "Dronningegambit-idé.", "nags": [], "variations": [] }
+        ]
+      ]
     },
     {
-       "id": 100, 
-      "san": "c5", 
-      "opening": 
-      "King's Pawn Game", 
+      "id": 100,
+      "san": "c5",
+      "opening": "Sicilian Defence",
       "eval": -4,
-      "is_analysed": true, 
-      "comment": null, 
-      "nags": []
-      }
-   ]
+      "is_analysed": true,
+      "comment": null,
+      "nags": [6],
+      "variations": [
+        [
+          { "id": 101, "san": "e5", "eval": 0, "is_analysed": false, "comment": "Alternativ til c5.", "nags": [], "variations": [] }
+        ]
+      ]
+    },
+    {
+      "id": 102,
+      "san": "Nf3",
+      "opening": "Open Sicilian",
+      "eval": 2,
+      "is_analysed": true,
+      "comment": "Hvid udvikler med træk mod centrum.",
+      "nags": [],
+      "best_moves": [
+        { "id": 3901, "san": "d6", "eval": 3, "score_cp": 30, "mate_in": null },
+        { "id": 3902, "san": "Nc6", "eval": 2, "score_cp": 25, "mate_in": null }
+      ],
+      "variations": []
+    }
+  ]
 }`;
 
 const root = document.querySelector('#pgn-root');
