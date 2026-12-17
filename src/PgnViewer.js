@@ -290,6 +290,7 @@ export default class PgnViewer {
     this.#settings = { ...this.#settings, bestMoveWindowCp: cp };
     this.#saveSettings(this.#settings);
     this.#refs.bestMoveWindow.input.value = String(cp);
+    this.#renderBestMoveWindowValue();
     this.#renderBestMoves();
     this.element.dispatchEvent(new CustomEvent('bestmovewindowchange', { bubbles: true, detail: { bestMoveWindowCp: cp } }));
   }
@@ -664,6 +665,7 @@ export default class PgnViewer {
     this.#refs.bestMoves.text.textContent = this.#t('settings.bestMoves');
     this.#refs.textScale.text.textContent = this.#t('settings.textSize');
     this.#refs.bestMoveWindow.text.textContent = this.#t('settings.bestMoveWindow');
+    this.#renderBestMoveWindowValue();
     this.#refs.fontFamily.text.textContent = this.#t('settings.font');
     this.#refs.fontFamily.select.querySelectorAll('option').forEach((option) => {
       option.textContent = this.#t(`font.${option.value}`);
@@ -793,10 +795,17 @@ export default class PgnViewer {
     input.value = String(this.#settings.bestMoveWindowCp);
     input.addEventListener('input', () => this.setBestMoveWindowCp(Number(input.value)));
     const text = el('span');
+    const value = el('span');
     const label = el('label', 'pgn-viewer__text-size');
-    label.append(text, input);
-    this.#refs.bestMoveWindow = { input, text };
+    label.append(text, input, value);
+    this.#refs.bestMoveWindow = { input, text, value };
+    this.#renderBestMoveWindowValue();
     return label;
+  }
+
+  #renderBestMoveWindowValue() {
+    this.#refs.bestMoveWindow.value.textContent = (this.#settings.bestMoveWindowCp / 100)
+      .toLocaleString(this.#locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
 
   #fontFamilyOption() {
