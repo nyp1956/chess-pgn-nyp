@@ -36,7 +36,9 @@ function pgnEvaluation(text) {
 // A stored evaluation in pawns from White's view, e.g. 0.4 becomes '+0,4' in a Danish viewer.
 function formatEvaluation(pawns, locale) {
   const text = pawns.toLocaleString(locale, { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return { text, sign: Math.sign(pawns) };
+  // The sign comes from the shown tenth, so a value that shows as 0,0 is neutral.
+  const tenths = Math.round(Math.abs(pawns) * 10);
+  return { text, sign: tenths === 0 ? 0 : Math.sign(pawns) };
 }
 
 // A position evaluation from the evaluatePosition option (White's view), formatted like the header's evaluation.
@@ -1145,22 +1147,16 @@ export default class PgnViewer {
     return source.evaluationByPly.get(this.#ply) ?? null;
   }
 
-  // The database's best move for the shown main-line position, in UCI, or null. The stored replies are the candidates that
-  // were saved, and the best one is used only when its evaluation equals the position's own: then it is the engine's
-  // best move. Stored evaluations are from White's view, so White picks the highest and Black the lowest.
-  #databaseBestMove() {
-    const source = this.#openingSource;
-    if (!source || this.#line !== this.#game?.line) return null;
-    const replies = source.repliesByPly.get(this.#ply);
-    const positionCentipawns = source.evaluationByPly.get(this.#ply);
-    if (!replies || replies.length === 0 || positionCentipawns === undefined) return null;
-
+  // The top move of the best moves list for the shown position, in UCI, or null when the list has none. The top move is
+  // the best for the side to move, so White takes the highest evaluation and Black the lowest.
+  #topBestMove(fen) {
+    const candidates = this.#bestMoveCandidates(fen) ?? [];
     const white = this.#board.game.turn() === 'w';
     let best = null;
-    for (const reply of replies) {
-      if (!best || (white ? reply.evaluation > best.evaluation : reply.evaluation < best.evaluation)) best = reply;
+    for (const candidate of candidates) {
+      if (!best || (white ? candidate.evaluation > best.evaluation : candidate.evaluation < best.evaluation)) best = candidate;
     }
-    return best.evaluation === positionCentipawns ? best.move : null;
+    return best?.move ?? null;
   }
 
   #renderOpening() {
@@ -1184,9 +1180,9 @@ export default class PgnViewer {
     const databaseEvaluated = centipawns !== null;
     if (!evaluation && evaluating) evaluation = this.#autoEvaluation();
     if (centipawns === null && evaluating) centipawns = this.#autoCentipawns();
-    // The database's best move is used first. Only positions without a database evaluation are asked for, so only
-    // they can get the evaluatePosition best move.
-    let bestMove = evaluating ? this.#databaseBestMove() : null;
+    // The board's best move is the top move of the best moves list. Without one, the evaluatePosition best move is used,
+    // but only for positions without a database evaluation.
+    let bestMove = evaluating ? this.#topBestMove(this.#board.game.fen()) : null;
     if (bestMove === null && evaluating && !databaseEvaluated) bestMove = this.#autoPositionEvaluation()?.bestMove ?? null;
     this.#showBestMove(bestMove);
     this.#board.setEvaluation(this.#settings.evaluation ? centipawns : null);
