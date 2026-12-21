@@ -38,7 +38,8 @@
   border-radius: 4px;
   background: $surface;
   color: $ink;
-  font-size: 0.9rem;
+  // Same text size as the viewer's settings panel
+  font-size: 0.74rem;
   line-height: 1.45;
 
   &[hidden] { display: none; }
@@ -55,7 +56,7 @@
 .pgn-info__title {
   margin: 0;
   color: $ink;
-  font-size: 1.1rem;
+  font-size: 0.9rem;
 }
 
 .pgn-info__close {
@@ -86,7 +87,9 @@
   padding-bottom: 4px;
   border-bottom: 1px solid $line;
   color: $teal;
-  font-size: 0.95rem;
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .pgn-info__list {
