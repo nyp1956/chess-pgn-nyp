@@ -80,10 +80,14 @@
 
 .pgn-app__menu-settings {
   display: flex;
+  gap: 8px;
   margin-left: auto;
 }
 
 .pgn-app__menu-settings .pgn-viewer__settings { width: 56px; }
+
+// The info overlay (info-panel.scss) is positioned over the viewer's column.
+.pgn-app__viewer > .pgn-viewer { position: relative; }
 
 .pgn-app__load,
 .pgn-app__variant {

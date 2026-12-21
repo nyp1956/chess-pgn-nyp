@@ -52,6 +52,7 @@ export interface PgnViewerOptions {
   evaluatePosition?: (fen: string) => Promise<PgnPositionEvaluation | null>;
   // With evaluation on, shows a button that evaluates the whole main line in one call. Gets the FENs still missing an
   // evaluation and returns one result per FEN, in the same order (null where a FEN cannot be evaluated), or null on failure.
+  // Each result may carry bestMove, which is used like the one from evaluatePosition.
   evaluateGame?: (fens: string[]) => Promise<Array<PgnPositionEvaluation | null> | null>;
   // With the best moves setting on, finds the best moves of the shown position. Gets the FEN and, on the main line, the
   // moveId of the game move that reached it, so the engine can save the moves under that move. Returns the moves from

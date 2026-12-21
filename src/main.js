@@ -1,5 +1,6 @@
 import { ChessBoard } from 'chess-board-nyp';
 import PgnViewer from './PgnViewer.js';
+import { createInfoPanel } from './InfoPanel.js';
 import { detectLocale, translate } from './i18n.js';
 import './styles/page.scss';
 
@@ -92,8 +93,11 @@ const board = new ChessBoard(boardRoot, { locale, controls: true, promotion: 'as
 const viewer = new PgnViewer(root, { board, details: true, locale });
 viewer.setBestMoves(true);
 board.element.addEventListener('chessboard:change', (event) => viewer.handleBoardChange(event.detail));
-// The settings gear is shown in the page's mini menu, to the right of the clear button.
-document.querySelector('#menu-settings').append(viewer.settingsElement);
+// The settings gear and the info button are shown in the page's mini menu, to the right of the clear button.
+// The info overlay is placed over the viewer.
+const info = createInfoPanel({ viewer });
+document.querySelector('#menu-settings').append(viewer.settingsElement, info.button);
+viewer.element.append(info.element);
 
 const languageInput = document.querySelector('#language');
 const fileInput = document.querySelector('#pgn-file');

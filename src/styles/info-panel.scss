@@ -1,0 +1,104 @@
+@use 'tokens' as *;
+
+// The info button has the same look and size as the viewer's gear button, which is 56px wide and 8:5 high.
+.pgn-info__button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  aspect-ratio: 8 / 5;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fbf7f1;
+  color: #5a4630;
+  cursor: pointer;
+
+  &:hover { background: #f0e4d2; }
+  &:focus-visible { outline: 2px solid #b9783c; outline-offset: 2px; }
+}
+
+.pgn-info__icon {
+  width: 60%;
+  height: 60%;
+  flex: none;
+}
+
+// The overlay covers the viewer's column (.pgn-app__viewer > .pgn-viewer is positioned), not the board.
+.pgn-info {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid $line;
+  border-radius: 4px;
+  background: $surface;
+  color: $ink;
+  font-size: 0.9rem;
+  line-height: 1.45;
+
+  &[hidden] { display: none; }
+}
+
+.pgn-info__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pgn-info__title {
+  margin: 0;
+  color: $ink;
+  font-size: 1.1rem;
+}
+
+.pgn-info__close {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 35px;
+  padding: 0 12px;
+  border: 1px solid #c9b79c;
+  border-radius: 4px;
+  background: #fbf7f1;
+  color: #5a4630;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:hover { background: #f0e4d2; }
+  &:focus-visible { outline: 2px solid #b9783c; outline-offset: 2px; }
+}
+
+.pgn-info__section {
+  margin-bottom: 18px;
+}
+
+.pgn-info__section h3 {
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid $line;
+  color: $teal;
+  font-size: 0.95rem;
+}
+
+.pgn-info__list {
+  margin: 0;
+}
+
+.pgn-info__list dt {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.pgn-info__list dd {
+  margin: 2px 0 0;
+  color: $muted;
+}
