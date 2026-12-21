@@ -47,6 +47,7 @@ viewer.setBestMoves(true);        // shows the best moves section (the gear's "B
 viewer.setBestMoveWindowCp(50);   // best moves shown are within this many centipawns of the best one (10–200 in steps of 10, default 50; other values throw a RangeError); the gear's slider sets it too and saves it in the browser; dispatches a bubbling `bestmovewindowchange` event on viewer.element with event.detail.bestMoveWindowCp
 viewer.clear();                   // starts a new empty game from the start position; games, variations and header are removed, and moves played on the board are recorded in it
 viewer.settingsElement;           // the gear panel (in the title row); the page may move it, as the demo page does to its mini menu
+viewer.infoButton;                // the info button right of the gear (null with options.info: false); the page may move it with the gear. Its overlay covers the viewer and describes the settings and the board's functions
 viewer.board;                     // the board passed in options.board
 viewer.games;                     // parsed games
 ```
@@ -124,7 +125,7 @@ Supported languages are Danish (`da`) and English (`en`). The language is an app
 - `src/EditBar.js` – the edit menu (`createEditBar`): delete moves, comment, and move/position NAG selects. Styled by `src/styles/edit-bar.scss`.
 - `src/NewGameForm.js` – the game header form (`createNewGameForm`) and `isCompleteRoster`. Styled by `src/styles/new-game-form.scss`.
 - `src/StudyMenu.js` – the study menu (`createStudyMenu`): new game, header form, save, status and settings. Styled by `src/styles/study-menu.scss`.
-- `src/InfoPanel.js` – the demo page's info button (`createInfoPanel`) and its overlay over the viewer, describing the viewer's settings and the board's functions (da/en). The overlay is styled by `src/styles/info-panel.scss`.
+- `src/InfoPanel.js` – the info button and its overlay over the viewer (`createInfoPanel`, used by `PgnViewer` unless `info: false`), describing the viewer's settings and the board's functions (da/en). The overlay is styled by `src/styles/info-panel.scss`.
 - `src/styles/page.scss` – page-level styling (`body`, `*`, `h1`/`h2`) for the demo page only; it is imported by `src/main.js`, not by the package entry point.
 - `src/styles/_tokens.scss` – colour variables shared by the stylesheets.
 - `src/main.js` – setup of the demo page: creates the board (`chess-board-nyp`, a devDependency used only by the demo), passes it to the viewer, example PGN and example JSON ("Eksempel JSON", a short game in the JSON shape of `loadGameJson`), file selection (a `.json` file is loaded with `loadGameJson`) and the variation form.

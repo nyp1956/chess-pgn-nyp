@@ -46,6 +46,9 @@ export interface PgnGame {
 export interface PgnViewerOptions {
   board: PgnBoard;
   details?: boolean;
+  // Shows the info button right of the settings gear, and its overlay describing the settings and the board's functions.
+  // Shown by default; false leaves out both.
+  info?: boolean;
   locale?: Locale;
   // With evaluation on, evaluates the shown position when the game has no evaluation of it. The header and the board's
   // evaluation bar show the result. Results are from White's view: centipawns, or mateIn (moves to mate, negative when Black mates).
@@ -175,6 +178,7 @@ export default class PgnViewer {
   readonly fontFamily: string;
   readonly bestMoveWindowCp: number;
   readonly settingsElement: HTMLElement;
+  readonly infoButton: HTMLButtonElement | null;
   readonly ply: number;
   // The comment and NAGs of the shown position's move (the line's comment at the start position).
   readonly comment: string;

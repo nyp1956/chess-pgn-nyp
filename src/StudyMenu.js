@@ -34,6 +34,7 @@ export function createStudyMenu({ viewer, onSave }) {
   const settings = document.createElement('div');
   settings.className = 'pgn-menu__settings';
   settings.append(viewer.settingsElement);
+  if (viewer.infoButton) settings.append(viewer.infoButton);
   menu.append(newGameButton, editSavedButton, editHeaderButton, saveButton, status, settings);
 
   const form = createNewGameForm({ onSubmit: setHeaders, locale: viewer.locale });

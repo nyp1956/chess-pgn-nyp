@@ -84,10 +84,8 @@
   margin-left: auto;
 }
 
-.pgn-app__menu-settings .pgn-viewer__settings { width: 56px; }
-
-// The info overlay (info-panel.scss) is positioned over the viewer's column.
-.pgn-app__viewer > .pgn-viewer { position: relative; }
+.pgn-app__menu-settings .pgn-viewer__settings,
+.pgn-app__menu-settings .pgn-info__button { width: 56px; }
 
 .pgn-app__load,
 .pgn-app__variant {
@@ -130,8 +128,10 @@
   border-top: 1px solid $line;
 }
 
+// The info overlay (info-panel.scss) covers the viewer, so the viewer is its containing block.
 .pgn-viewer {
   --text-scale: 1;
+  position: relative;
 }
 
 .pgn-app__board {

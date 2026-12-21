@@ -1,12 +1,12 @@
 @use 'tokens' as *;
 
-// The info button has the same look and size as the viewer's gear button, which is 56px wide and 8:5 high.
+// The info button matches the viewer's gear button (40px wide in the viewer, 8:5 high); the page sets it wider.
 .pgn-info__button {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
+  width: 40px;
   aspect-ratio: 8 / 5;
   margin: 0;
   padding: 0;
