@@ -11,8 +11,14 @@
   margin-left: auto;
 }
 
-.pgn-menu__settings .pgn-viewer__settings {
+.pgn-menu__settings .pgn-viewer__settings,
+.pgn-menu__settings .pgn-info__button {
   width: 56px;
+}
+
+// The menu's button style would add padding to the info button, so it is removed here.
+.pgn-menu__settings .pgn-info__button {
+  padding: 0;
 }
 
 // Save result next to the study menu buttons; long messages wrap instead of pushing the settings button

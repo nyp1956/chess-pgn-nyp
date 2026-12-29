@@ -92,8 +92,8 @@ const board = new ChessBoard(boardRoot, { locale, controls: true, promotion: 'as
 const viewer = new PgnViewer(root, { board, details: true, locale });
 viewer.setBestMoves(true);
 board.element.addEventListener('chessboard:change', (event) => viewer.handleBoardChange(event.detail));
-// The settings gear is shown in the page's mini menu, to the right of the clear button.
-document.querySelector('#menu-settings').append(viewer.settingsElement);
+// The settings gear and the info button are shown in the page's mini menu, to the right of the clear button.
+document.querySelector('#menu-settings').append(viewer.settingsElement, viewer.infoButton);
 
 const languageInput = document.querySelector('#language');
 const fileInput = document.querySelector('#pgn-file');

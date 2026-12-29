@@ -46,12 +46,16 @@ export interface PgnGame {
 export interface PgnViewerOptions {
   board: PgnBoard;
   details?: boolean;
+  // Shows the info button right of the settings gear, and its overlay describing the settings and the board's functions.
+  // Shown by default; false leaves out both.
+  info?: boolean;
   locale?: Locale;
   // With evaluation on, evaluates the shown position when the game has no evaluation of it. The header and the board's
   // evaluation bar show the result. Results are from White's view: centipawns, or mateIn (moves to mate, negative when Black mates).
   evaluatePosition?: (fen: string) => Promise<PgnPositionEvaluation | null>;
   // With evaluation on, shows a button that evaluates the whole main line in one call. Gets the FENs still missing an
   // evaluation and returns one result per FEN, in the same order (null where a FEN cannot be evaluated), or null on failure.
+  // Each result may carry bestMove, which is used like the one from evaluatePosition.
   evaluateGame?: (fens: string[]) => Promise<Array<PgnPositionEvaluation | null> | null>;
   // With the best moves setting on, finds the best moves of the shown position. Gets the FEN and, on the main line, the
   // moveId of the game move that reached it, so the engine can save the moves under that move. Returns the moves from
@@ -174,6 +178,7 @@ export default class PgnViewer {
   readonly fontFamily: string;
   readonly bestMoveWindowCp: number;
   readonly settingsElement: HTMLElement;
+  readonly infoButton: HTMLButtonElement | null;
   readonly ply: number;
   // The comment and NAGs of the shown position's move (the line's comment at the start position).
   readonly comment: string;

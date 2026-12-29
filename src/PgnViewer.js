@@ -2,6 +2,7 @@ import './styles/pgn-viewer.scss';
 import { Chess } from 'chess.js';
 import { NAGS, nagGroup, nagSymbol, formatPgn, isShownComment, lineFens, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
 import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
+import { createInfoPanel } from './InfoPanel.js';
 
 const POSITION_CACHE_LIMIT = 1000;
 // Shown on the evaluation bar for a mate; the board's bar is full at about 1000 centipawns.
@@ -176,6 +177,7 @@ export default class PgnViewer {
   #savedBestMoves = new Map();
   #pendingSavedBestMoves = new Set();
   #otherMovesOpen = false;
+  #infoPanel = null;
 
   // options.board: the ChessBoard the page shows; the viewer never creates a board. The page forwards the board's
   // 'chessboard:change' detail to handleBoardChange(), sets the board's language, and listens to its own board events.
@@ -216,6 +218,8 @@ export default class PgnViewer {
     this.#loadBestMovesOption = options.loadBestMoves ?? null;
 
     this.element = el('section', 'pgn-viewer');
+    // The info button and its overlay are shown unless options.info is false.
+    if (options.info !== false) this.#infoPanel = createInfoPanel({ viewer: this });
 
     const details = el('article', 'pgn-viewer__game-detail pgn-viewer__details');
     this.#refs.select = el('select', 'pgn-viewer__select');
@@ -230,6 +234,7 @@ export default class PgnViewer {
     } else {
       this.element.append(this.#refs.moves);
     }
+    if (this.#infoPanel) this.element.append(this.#infoPanel.element);
     container.append(this.element);
 
     this.#applyTextScale();
@@ -418,6 +423,11 @@ export default class PgnViewer {
   // The settings gear (a <details> element). It starts in the title row; the page may move it to its own menu.
   get settingsElement() {
     return this.#refs.settings;
+  }
+
+  // The info button, right of the gear in the title row; the page may move it with the gear. Null with options.info false.
+  get infoButton() {
+    return this.#infoPanel?.button ?? null;
   }
 
   get games() {
@@ -729,6 +739,7 @@ export default class PgnViewer {
     });
     refs.titleRow = el('div', 'pgn-viewer__game-detail-titlebar');
     refs.titleRow.append(refs.event, refs.settings);
+    if (this.#infoPanel) refs.titleRow.append(this.#infoPanel.button);
 
     refs.tagsToggle = el('button', 'pgn-viewer__game-detail-tags-toggle');
     refs.tagsToggle.type = 'button';

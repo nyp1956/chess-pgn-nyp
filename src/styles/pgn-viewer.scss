@@ -80,10 +80,12 @@
 
 .pgn-app__menu-settings {
   display: flex;
+  gap: 8px;
   margin-left: auto;
 }
 
-.pgn-app__menu-settings .pgn-viewer__settings { width: 56px; }
+.pgn-app__menu-settings .pgn-viewer__settings,
+.pgn-app__menu-settings .pgn-info__button { width: 56px; }
 
 .pgn-app__load,
 .pgn-app__variant {
@@ -126,8 +128,10 @@
   border-top: 1px solid $line;
 }
 
+// The info overlay (info-panel.scss) covers the viewer, so the viewer is its containing block.
 .pgn-viewer {
   --text-scale: 1;
+  position: relative;
 }
 
 .pgn-app__board {
