@@ -1,6 +1,6 @@
 import './styles/pgn-viewer.scss';
 import { Chess } from 'chess.js';
-import { NAGS, nagGroup, nagSymbol, formatPgn, isShownComment, lineFens, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch } from './pgn.js';
+import { NAGS, nagGroup, nagSymbol, formatPgn, isShownComment, lineFens, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch, routeTo, boardPly, linePosition } from './pgn.js';
 import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
 import { createInfoPanel } from './InfoPanel.js';
 
@@ -147,6 +147,8 @@ export default class PgnViewer {
   #variants = [];
   #line = null;
   #ply = 0;
+  // The route the board is loaded with (see routeTo), so a board ply maps to a line and ply.
+  #route = null;
   #selectedChip = null;
   #board;
   #showDetails;
@@ -494,11 +496,15 @@ export default class PgnViewer {
       throw new RangeError(this.#t('error.ply', { ply }));
     }
     const roots = [this.#game?.line, ...this.#variants].filter(Boolean);
-    if (!roots.some((root) => containsLine(root, line))) this.#variants.push(line);
+    const root = roots.find((candidate) => containsLine(candidate, line));
+    if (!root) this.#variants.push(line);
 
+    // The board gets the whole path from the root, so it can go back past the start of the variation.
+    this.#route = routeTo(root ?? line, line);
     this.#line = line;
     this.#ply = ply;
-    this.#board.setLine(line.startFen, line.moves.map((move) => move.san), ply);
+    const sans = this.#route.flatMap((segment) => segment.line.moves.slice(0, segment.count).map((move) => move.san));
+    this.#board.setLine(this.#route[0].line.startFen, sans, boardPly(this.#route, line, ply));
     this.#renderMoves();
     this.#renderOpening();
   }
@@ -632,7 +638,9 @@ export default class PgnViewer {
   // the move list, and a move is recorded in the line.
   handleBoardChange({ reason, ply }) {
     if (reason === 'navigate' && this.#line) {
-      this.#ply = ply;
+      const position = linePosition(this.#route, ply);
+      this.#line = position.line;
+      this.#ply = position.ply;
       this.#renderMoves();
       this.#renderOpening();
     } else if (reason === 'move' && this.#line) {
@@ -644,7 +652,9 @@ export default class PgnViewer {
   // After a finished game (Result other than *), a move after the end of the main line is kept as a variation.
   // Moves after the end of a variation extend that variation.
   #recordBoardMove(ply) {
-    this.#recordSan(this.#board.game.history().at(-1), ply - 1);
+    const from = linePosition(this.#route, ply - 1);
+    this.#line = from.line;
+    this.#recordSan(this.#board.game.history().at(-1), from.ply);
   }
 
   // Records san as played from position fromPly of the shown line, and shows the result.
