@@ -10,6 +10,7 @@ const VIEWER_SETTINGS = [
   ['settings.variations', 'info.viewer.variations'],
   ['settings.figurine', 'info.viewer.figurine'],
   ['settings.evaluation', 'info.viewer.evaluation'],
+  ['settings.moveEvaluation', 'info.viewer.moveEvaluation'],
   ['settings.bestMoves', 'info.viewer.bestMoves'],
   ['settings.textSize', 'info.viewer.textSize'],
   ['settings.bestMoveWindow', 'info.viewer.bestMoveWindow'],

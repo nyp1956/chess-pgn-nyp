@@ -1,8 +1,9 @@
 import './styles/pgn-viewer.scss';
 import { Chess } from 'chess.js';
 import { NAGS, nagGroup, nagSymbol, formatPgn, isShownComment, lineFens, parsePgn, parseMoveText, recordMove, removeMovesAfter, findBranch, routeTo, boardPly, linePosition } from './pgn.js';
-import { detectLocale, isLocale, tagLabel, toLocaleSan, translate } from './i18n.js';
+import { detectLocale, isLocale, tagLabel, toLocaleOpeningName, toLocaleSan, translate } from './i18n.js';
 import { createInfoPanel } from './InfoPanel.js';
+import { gameResponsePgn, openingSourceFromGameResponse } from './game-response.js';
 
 const POSITION_CACHE_LIMIT = 1000;
 // Shown on the evaluation bar for a mate; the board's bar is full at about 1000 centipawns.
@@ -82,6 +83,7 @@ const DEFAULT_SETTINGS = {
   variationList: false,
   figurine: true,
   evaluation: true,
+  moveEvaluation: false,
   bestMoves: false,
   textScale: TEXT_SCALE.default,
   fontFamily: 'default',
@@ -251,6 +253,7 @@ export default class PgnViewer {
         variationList: saved.variationList === true,
         figurine: saved.figurine !== false,
         evaluation: saved.evaluation !== false,
+        moveEvaluation: saved.moveEvaluation === true,
         bestMoves: saved.bestMoves === true,
         textScale: isTextScale(saved.textScale) ? saved.textScale : TEXT_SCALE.default,
         fontFamily: isFontFamily(saved.fontFamily) ? saved.fontFamily : 'default',
@@ -373,16 +376,19 @@ export default class PgnViewer {
       const evaluationByPly = new Map();
       const repliesByPly = new Map();
       const moveIdByPly = new Map();
+      const analysedPlies = new Set();
       for (const move of source.moves ?? []) {
         if (hasValue(move.name)) byPly.set(move.ply, { name: move.name, eco: move.eco });
         if (Number.isFinite(move.evaluation)) evaluationByPly.set(move.ply, move.evaluation);
         if (Array.isArray(move.replies)) repliesByPly.set(move.ply, move.replies);
         if (Number.isInteger(move.moveId)) moveIdByPly.set(move.ply, move.moveId);
-
+        if (move.analysed) analysedPlies.add(move.ply);
       }
       const game = hasValue(source.game?.name) ? { name: source.game.name, eco: source.game.eco } : null;
-      this.#openingSource = { game, byPly, evaluationByPly, repliesByPly, moveIdByPly, extra: source.extra ?? [], lastShown: null };
+      this.#openingSource = { game, byPly, evaluationByPly, repliesByPly, moveIdByPly, analysedPlies, extra: source.extra ?? [], lastShown: null };
     }
+    // The move list shows the evaluations of the main line, so it is rendered again with them.
+    this.#renderMoves();
     this.#renderOpening();
     // The whole main line is evaluated in the background, as the button does, while evaluation is on.
     if (source !== null && this.#settings.evaluation) this.#evaluateGame();
@@ -439,7 +445,6 @@ export default class PgnViewer {
   // Parses PGN text, shows the first game and returns the number of games. The opening line and database openings
   // set for the previous game are removed; call setOpenings() or setOpeningLine() again after loading.
   loadPgn(text) {
-    console.log('loadPgn input:', text);
     const games = parsePgn(text, { locale: this.#locale });
     if (games.length === 0) throw new Error(this.#t('error.noGames'));
     this.#setGames(games);
@@ -457,6 +462,20 @@ export default class PgnViewer {
     this.#setGames([{ headers, result: headers.Result ?? null, opening: data.opening ?? null, line }]);
     this.setOpenings({ moves: replies });
     return 1;
+  }
+
+  // Shows one game from the backend's GET /api/game response ({ game, moves, start_best_moves }). Loads game.pgn, or
+  // builds the PGN from game and moves when game.pgn is null, like loadPgn. Call setGameResponseOpenings() with the same
+  // response to show its openings.
+  loadGameResponse(response) {
+    console.log('loadGameResponse input:', response);
+    return this.loadPgn(gameResponsePgn(response));
+  }
+
+  // Shows the database openings of a GET /api/game response (see setOpenings). Call it after loadGameResponse, and again
+  // with the same response when the language changes, since the opening names are translated.
+  setGameResponseOpenings(response) {
+    this.setOpenings(openingSourceFromGameResponse(response));
   }
 
   #setGames(games) {
@@ -687,6 +706,7 @@ export default class PgnViewer {
     this.#refs.variationList.text.textContent = this.#t('settings.variations');
     this.#refs.figurine.text.textContent = this.#t('settings.figurine');
     this.#refs.evaluation.text.textContent = this.#t('settings.evaluation');
+    this.#refs.moveEvaluation.text.textContent = this.#t('settings.moveEvaluation');
     this.#refs.bestMoves.text.textContent = this.#t('settings.bestMoves');
     this.#refs.textScale.text.textContent = this.#t('settings.textSize');
     this.#refs.bestMoveWindow.text.textContent = this.#t('settings.bestMoveWindow');
@@ -702,6 +722,7 @@ export default class PgnViewer {
     this.#setTagsOpen(this.#refs.tagsToggle.getAttribute('aria-expanded') === 'true');
     if (this.#game) this.#renderMoves();
     else this.#renderEmpty();
+    if (this.#game) this.#renderOpening();
     this.#renderBestMoves();
   }
 
@@ -741,6 +762,7 @@ export default class PgnViewer {
       this.#settingOption('variationList'),
       this.#settingOption('figurine'),
       this.#settingOption('evaluation'),
+      this.#settingOption('moveEvaluation'),
       this.#settingOption('bestMoves'),
       this.#textScaleOption(),
       this.#bestMoveWindowOption(),
@@ -935,6 +957,11 @@ export default class PgnViewer {
     }
   }
 
+  // Whether the shown position is a main-line move that the backend has analysed (is_analysed in the game response).
+  #isAnalysed() {
+    return this.#line === this.#game?.line && Boolean(this.#openingSource?.analysedPlies.has(this.#ply));
+  }
+
   // Whether the database already gives this main-line ply its evaluation. The start position is 0, as in #databaseCentipawns.
   #hasDatabaseEvaluation(ply) {
     const source = this.#openingSource;
@@ -972,12 +999,19 @@ export default class PgnViewer {
     return this.#line === this.#game?.line && Boolean(this.#openingSource?.repliesByPly.has(this.#ply));
   }
 
+  // The replies stored for the shown main-line position as [{ move, evaluation }], or null when there are none.
+  #storedReplies() {
+    if (this.#line !== this.#game?.line) return null;
+    const stored = this.#openingSource?.repliesByPly.get(this.#ply);
+    return stored?.length ? stored : null;
+  }
+
   // The best moves known for the shown position as [{ move, evaluation }] from White's view: the last Find result, else
-  // the stored replies on the main line. Null when neither is known.
+  // the stored replies of an analysed move, else the saved moves. Null when none is known.
   #bestMoveCandidates(fen) {
     if (this.#bestMoveResults.has(fen)) return this.#bestMoveResults.get(fen);
-    const stored = this.#line === this.#game?.line ? this.#openingSource?.repliesByPly.get(this.#ply) : undefined;
-    if (stored?.length) return stored;
+    const stored = this.#isAnalysed() ? this.#storedReplies() : null;
+    if (stored) return stored;
     const saved = this.#savedBestMoves.get(fen);
     return saved?.length ? saved : null;
   }
@@ -989,7 +1023,10 @@ export default class PgnViewer {
     // A hovered move that is replaced here gets no mouseleave, so its preview is cleared now.
     this.#board.clearPreview();
     refs.bestMovesSection.hidden = !this.#settings.bestMoves || !this.#game;
-    if (refs.bestMovesSection.hidden) return;
+    if (refs.bestMovesSection.hidden) {
+      refs.bestMovesList.hidden = true;
+      return;
+    }
 
     const fen = this.#board.game.fen();
     const whiteToMove = this.#board.game.turn() === 'w';
@@ -1004,14 +1041,17 @@ export default class PgnViewer {
       .sort((a, b) => moverCp(b) - moverCp(a));
 
     const searching = this.#pendingBestMoves.has(fen);
+    // Analysed moves already have their best moves saved, so the button asks again as Retry even if none were stored.
+    const analysed = this.#isAnalysed();
+    const hasMoves = known !== null || analysed;
     refs.bestMovesTitle.textContent = this.#t('bestMoves.title');
     refs.bestMovesList.replaceChildren(...this.#bestMoveItems(fen, whiteToMove, topMoves));
     refs.bestMovesList.hidden = topMoves.length === 0;
     // Once moves are known, the same button asks the engine again as Retry.
-    refs.findBestMoves.textContent = this.#t(known === null ? 'bestMoves.find' : 'bestMoves.retry');
+    refs.findBestMoves.textContent = this.#t(hasMoves ? 'bestMoves.retry' : 'bestMoves.find');
     refs.findBestMoves.disabled = searching;
     refs.findBestMoves.hidden = !this.#findBestMovesOption || loadingSaved;
-    const status = searching ? this.#t('bestMoves.searching') : (known !== null && topMoves.length === 0 ? this.#t('bestMoves.none') : '');
+    const status = searching ? this.#t('bestMoves.searching') : (hasMoves && topMoves.length === 0 ? this.#t('bestMoves.none') : '');
     refs.bestMovesStatus.textContent = status;
     refs.bestMovesStatus.hidden = status === '';
 
@@ -1171,10 +1211,11 @@ export default class PgnViewer {
     return source.evaluationByPly.get(this.#ply) ?? null;
   }
 
-  // The top move of the best moves list for the shown position, in UCI, or null when the list has none. The top move is
-  // the best for the side to move, so White takes the highest evaluation and Black the lowest.
+  // The top move of the best moves list for the shown position, in UCI, or null when there is none. The arrow uses the
+  // stored replies even for a position the backend has not analysed, when no best move is known otherwise. The top move
+  // is the best for the side to move, so White takes the highest evaluation and Black the lowest.
   #topBestMove(fen) {
-    const candidates = this.#bestMoveCandidates(fen) ?? [];
+    const candidates = this.#bestMoveCandidates(fen) ?? this.#storedReplies() ?? [];
     const white = this.#board.game.turn() === 'w';
     let best = null;
     for (const candidate of candidates) {
@@ -1190,7 +1231,8 @@ export default class PgnViewer {
     let centipawns = null;
     if (this.#openingSource) {
       const found = this.#databaseOpening();
-      parts = [found?.name, found?.eco, ...this.#openingSource.extra];
+      const name = toLocaleOpeningName(found?.name, this.#locale, { figurine: this.#settings.figurine });
+      parts = [name, found?.eco, ...this.#openingSource.extra];
       centipawns = this.#databaseCentipawns();
       if (centipawns !== null) evaluation = formatEvaluation(centipawns / 100, this.#locale);
     } else if (this.#openingLine) {
@@ -1204,9 +1246,9 @@ export default class PgnViewer {
     const databaseEvaluated = centipawns !== null;
     if (!evaluation && evaluating) evaluation = this.#autoEvaluation();
     if (centipawns === null && evaluating) centipawns = this.#autoCentipawns();
-    // The board's best move is the top move of the best moves list. Without one, the evaluatePosition best move is used,
-    // but only for positions without a database evaluation.
-    let bestMove = evaluating ? this.#topBestMove(this.#board.game.fen()) : null;
+    // The board's best move is the top move of the best moves list, shown whether or not evaluation is on. Without one,
+    // the evaluatePosition best move is used, but only with evaluation on and for positions without a database evaluation.
+    let bestMove = this.#topBestMove(this.#board.game.fen());
     if (bestMove === null && evaluating && !databaseEvaluated) bestMove = this.#autoPositionEvaluation()?.bestMove ?? null;
     this.#showBestMove(bestMove);
     this.#board.setEvaluation(this.#settings.evaluation ? centipawns : null);
@@ -1363,7 +1405,21 @@ export default class PgnViewer {
     const attached = nags.filter((nag) => nagGroup(nag) === 'move').map(nagSymbol).join('');
     const display = [san + attached, ...nags.filter((nag) => nagGroup(nag) !== 'move').map(nagSymbol)].join(' ');
     container.append(this.#chip(line, index + 1, display), ' ');
+    const evaluation = this.#moveEvaluation(line, index + 1);
+    if (evaluation) container.append(evaluation, ' ');
     if (isShownComment(move.comment)) container.append(el('span', 'pgn-viewer__move-comment', move.comment), ' ');
+  }
+
+  // The database evaluation after a main-line move, as a span, or null when the move has none or the setting is off.
+  #moveEvaluation(line, ply) {
+    const centipawns = this.#openingSource?.evaluationByPly.get(ply);
+    if (!this.#settings.evaluation || !this.#settings.moveEvaluation) return null;
+    if (line !== this.#game?.line || centipawns === undefined) return null;
+    const evaluation = formatEvaluation(centipawns / 100, this.#locale);
+    let tone = 'neutral';
+    if (evaluation.sign > 0) tone = 'positive';
+    else if (evaluation.sign < 0) tone = 'negative';
+    return el('span', `pgn-viewer__move-eval pgn-viewer__eval pgn-viewer__eval--${tone}`, evaluation.text);
   }
 
 

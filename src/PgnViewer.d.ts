@@ -97,6 +97,8 @@ export interface PgnOpeningSource {
     evaluation?: number | null;
     // The evaluated moves from this position that the database has, in UCI with centipawns from White's view.
     replies?: { move: string; evaluation: number }[];
+    // The game move was analysed by the backend, so its best moves are complete.
+    analysed?: boolean;
   }[];
   extra?: string[];
 }
@@ -148,6 +150,47 @@ export function isCompleteRoster(headers: Record<string, string>): boolean;
 // Form for the game's headers. Add its element where the page wants it; onSubmit receives the headers.
 export function createNewGameForm(options: NewGameFormOptions): NewGameForm;
 
+export interface PgnGameResponse {
+  // pgn is null unless the game has a non-standard start position.
+  game: {
+    pgn: string | null;
+    event_name?: string | null;
+    site?: string | null;
+    event_date?: string | null;
+    played_on?: string | null;
+    round_label?: string | null;
+    white_player?: string | null;
+    black_player?: string | null;
+    result?: string | null;
+    start_fen?: string | null;
+    opening_name?: string | null;
+    opening_eco?: string | null;
+    // Extra PGN headers, such as WhiteElo or ECO, keyed by tag name.
+    extra_headers?: Record<string, string | null> | null;
+  };
+  moves?: {
+    id: number;
+    parent_move_id?: number | null;
+    ply: number;
+    is_mainline: boolean;
+    from_square?: number;
+    to_square?: number;
+    promotion?: number;
+    is_analysed?: boolean | number;
+    eval?: string | number | null;
+    opening_name?: string | null;
+    opening_eco?: string | null;
+    best_moves?: PgnStoredBestMove[] | null;
+  }[];
+  start_best_moves?: PgnStoredBestMove[];
+}
+
+// A stored reply in a GET /api/game response: UCI, with the evaluation in centipawns from White's view.
+export interface PgnStoredBestMove {
+  uci: string;
+  score_cp: number;
+}
+
 export interface StudyMenuOptions {
   viewer: PgnViewer;
   onSave: (save: { pgn: string; gameId: number | null }) => Promise<number>;
@@ -156,7 +199,7 @@ export interface StudyMenuOptions {
 export interface StudyMenu {
   readonly element: HTMLElement;
   newGame(): void;
-  showSavedGame(pgn: string, options?: { gameId?: number | null }): void;
+  showSavedGame(response: PgnGameResponse, options?: { gameId?: number | null }): void;
   setCanEditSaved(allowed: boolean): void;
   isEditable(): boolean;
 }
@@ -194,6 +237,10 @@ export default class PgnViewer {
   setOpenings(source?: PgnOpeningSource | null): void;
   loadPgn(text: string): number;
   loadGameJson(data: { headers?: Record<string, string>; opening?: { name?: string; eco?: string } | null; moves?: unknown[] }): number;
+  // Shows one game from a GET /api/game response (PgnGameResponse): loads game.pgn, or builds the PGN from game and moves when pgn is null; returns the number of games, like loadPgn.
+  loadGameResponse(response: PgnGameResponse): number;
+  // Shows the database openings of a GET /api/game response (see setOpenings). Call after loadGameResponse, and again on a language change.
+  setGameResponseOpenings(response: PgnGameResponse): void;
   getPgn(): string;
   clear(): void;
   showGame(index: number): void;

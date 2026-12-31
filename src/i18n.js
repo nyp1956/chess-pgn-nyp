@@ -72,10 +72,11 @@ export const MESSAGES = {
     'settings.variations': 'Vis varianter som punktliste',
     'settings.figurine': 'Vis træk som figurer',
     'settings.evaluation': 'Vis evaluering',
+    'settings.moveEvaluation': 'Vis evaluering ved hvert træk',
     'settings.bestMoves': 'Vis bedste træk',
     'bestMoves.title': 'Bedste træk',
     'bestMoves.find': 'Find bedste træk',
-    'bestMoves.retry': 'Retry',
+    'bestMoves.retry': 'Genevaluer',
     'bestMoves.searching': 'Finder bedste træk…',
     'bestMoves.evaluating': 'Evaluerer øvrige træk…',
     'bestMoves.none': 'Ingen træk at vise',
@@ -91,7 +92,8 @@ export const MESSAGES = {
     'info.boardSettingsHeading': 'Brættets indstillinger',
     'info.viewer.variations': 'Hver variant vises på sin egen indrykkede linje, i stedet for i løbende tekst.',
     'info.viewer.figurine': 'Brikkerne i trækkene vises som figurer, fx ♘f3, i stedet for bogstaver.',
-    'info.viewer.evaluation': 'Viser evalueringen af stillingen på brættet og ved trækkene, når den er kendt.',
+    'info.viewer.evaluation': 'Viser evalueringen af stillingen på brættet og i headeren, når den er kendt.',
+    'info.viewer.moveEvaluation': 'Viser evalueringen efter hvert træk i hovedlinjen, når den er kendt. Kræver "Vis evaluering".',
     'info.viewer.bestMoves': 'Viser en liste over de bedste træk i stillingen. Knappen "Find bedste træk" beregner dem.',
     'info.viewer.textSize': 'Ændrer tekststørrelsen i visningen, fra 80 % til 160 %.',
     'info.viewer.bestMoveWindow': 'Hvor mange bønder et træk højst må være dårligere end det bedste for at blive vist.',
@@ -239,6 +241,7 @@ export const MESSAGES = {
     'settings.variations': 'Show variations as a list',
     'settings.figurine': 'Show pieces as figurines',
     'settings.evaluation': 'Show evaluation',
+    'settings.moveEvaluation': 'Show evaluation at each move',
     'settings.bestMoves': 'Show best moves',
     'bestMoves.title': 'Best moves',
     'bestMoves.find': 'Find best moves',
@@ -258,7 +261,8 @@ export const MESSAGES = {
     'info.boardSettingsHeading': 'Board settings',
     'info.viewer.variations': 'Each variation is shown on its own indented line, instead of in running text.',
     'info.viewer.figurine': 'Pieces in the moves are shown as figurines, for example ♘f3, instead of letters.',
-    'info.viewer.evaluation': 'Shows the evaluation of the position on the board and at the moves, when it is known.',
+    'info.viewer.evaluation': 'Shows the evaluation of the position on the board and in the header, when it is known.',
+    'info.viewer.moveEvaluation': 'Shows the evaluation after each move in the main line, when it is known. Requires "Show evaluation".',
     'info.viewer.bestMoves': 'Shows a list of the best moves in the position. The "Find best moves" button calculates them.',
     'info.viewer.textSize': 'Changes the text size in the viewer, from 80 % to 160 %.',
     'info.viewer.bestMoveWindow': 'How many pawns a move may be worse than the best move and still be shown.',
@@ -375,6 +379,19 @@ export function toLocaleSan(san, locale = DEFAULT_LOCALE, { figurine = false, co
     ? FIGURINES[color]
     : SAN_PIECE_LETTERS[locale] ?? SAN_PIECE_LETTERS[DEFAULT_LOCALE];
   return san.replace(/^[KQRBN]|(?<==)[QRBN]/g, (letter) => letters[letter]);
+}
+
+// Træk i et åbningsnavn fra databasen, fx '4.Nxc3 Nc6'. Et træk uden nummer har modsat farve af det forrige.
+const OPENING_NAME_MOVE = /(?:(\d+)(\.{1,3})\s*)?(?<![\p{L}\p{N}-])(O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)(?![\p{L}\p{N}-])/gu;
+
+// Skriver trækkene i et åbningsnavn med samme brikbogstaver eller figursymboler som trækkene i partiet.
+export function toLocaleOpeningName(name, locale = DEFAULT_LOCALE, { figurine = false } = {}) {
+  if (!name) return name;
+  let color = null;
+  return name.replace(OPENING_NAME_MOVE, (match, number, dots, san) => {
+    color = number ? (dots === '.' ? 'w' : 'b') : (color === 'w' ? 'b' : 'w');
+    return match.slice(0, match.length - san.length) + toLocaleSan(san, locale, { figurine, color });
+  });
 }
 
 // Oversætter danske brikbogstaver og figursymboler til engelske, så træk kan skrives i alle notationer.
