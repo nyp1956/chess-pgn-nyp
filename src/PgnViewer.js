@@ -439,6 +439,7 @@ export default class PgnViewer {
   // Parses PGN text, shows the first game and returns the number of games. The opening line and database openings
   // set for the previous game are removed; call setOpenings() or setOpeningLine() again after loading.
   loadPgn(text) {
+    console.log('loadPgn input:', text);
     const games = parsePgn(text, { locale: this.#locale });
     if (games.length === 0) throw new Error(this.#t('error.noGames'));
     this.#setGames(games);
@@ -448,6 +449,7 @@ export default class PgnViewer {
   // Shows one game in the backend's JSON format: headers (PGN tag names), result, opening ({ name, eco }, not shown
   // in the header) and moves (see lineFromJson, and bestMovesFromJson for their best_moves). Returns 1, like loadPgn.
   loadGameJson(data) {
+    console.log('loadGameJson input:', data);
     const headers = data.headers ?? {};
     const moves = data.moves ?? [];
     const line = lineFromJson(moves, headers.FEN ?? new Chess().fen());
@@ -519,6 +521,7 @@ export default class PgnViewer {
 
   // Parses typed moves (SAN, variations allowed) from the position on the board and shows them.
   addVariant(text) {
+    console.log('addVariant input:', text);
     const line = parseMoveText(text, this.#board.game.fen(), { locale: this.#locale });
     if (line.moves.length === 0) throw new Error(this.#t('error.emptyVariation'));
     this.showLine(line);
