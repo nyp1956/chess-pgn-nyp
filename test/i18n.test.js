@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LOCALE, LOCALES, MESSAGES, detectLocale, fromLocaleSan, tagLabel, toLocaleSan, translate } from '../src/i18n.js';
+import { DEFAULT_LOCALE, LOCALES, MESSAGES, detectLocale, fromLocaleSan, tagLabel, toLocaleOpeningName, toLocaleSan, translate } from '../src/i18n.js';
 
 test('toLocaleSan shows Danish piece letters in Danish and keeps English otherwise', () => {
   assert.equal(toLocaleSan('Nf3', 'da'), 'Sf3');
@@ -29,6 +29,16 @@ test('toLocaleSan shows figurines in the moving side colour, also for English', 
 test('fromLocaleSan accepts figurines', () => {
   assert.equal(fromLocaleSan('♘f3'), 'Nf3');
   assert.equal(fromLocaleSan('e8=♕'), 'e8=Q');
+});
+
+test('toLocaleOpeningName writes the moves in an opening name like the moves of the game', () => {
+  const name = 'Siciliansk: Smith-Morra, 4.Nxc3 Nc6 5.Nf3 e6 6.Bc4';
+  assert.equal(toLocaleOpeningName(name, 'da'), 'Siciliansk: Smith-Morra, 4.Sxc3 Sc6 5.Sf3 e6 6.Lc4');
+  assert.equal(toLocaleOpeningName(name, 'en'), name);
+  assert.equal(toLocaleOpeningName(name, 'da', { figurine: true }), 'Siciliansk: Smith-Morra, 4.♘xc3 ♞c6 5.♘f3 e6 6.♗c4');
+  assert.equal(toLocaleOpeningName('Gruenfeld: Slavisk/Schlecter, 6.Be2 O-O 7.O-O', 'da'), 'Gruenfeld: Slavisk/Schlecter, 6.Le2 O-O 7.O-O');
+  assert.equal(toLocaleOpeningName('Indisk Forsvar: Normal Variant', 'da'), 'Indisk Forsvar: Normal Variant');
+  assert.equal(toLocaleOpeningName(null, 'da'), null);
 });
 
 test('translate fills in named parameters', () => {

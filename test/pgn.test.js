@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePgn, parseMoveText, formatPgn, isShownComment, lineFens, recordMove, removeMovesAfter, findBranch } from '../src/pgn.js';
+import { parsePgn, parseMoveText, formatPgn, isShownComment, lineFens, recordMove, removeMovesAfter, findBranch, routeTo, boardPly, linePosition } from '../src/pgn.js';
 
 const SAMPLE = `[Event "Testturnering"]
 [White "Hvid, Anna"]
@@ -223,5 +223,21 @@ test('findBranch gives the ply and the list where a variation starts, including 
   assert.equal(nested.ply, 1);
   assert.equal(nested.list, f4.moves[1].variations);
   assert.equal(findBranch(game.line, { moves: [] }), null);
+});
+
+test('the board plays the route to a variation, and its positions map back to the lines they belong to', () => {
+  const [game] = parsePgn('1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4)');
+  const variation = game.line.moves[3].variations[0];
+  const route = routeTo(game.line, variation);
+  const sans = route.flatMap(({ line, count }) => line.moves.slice(0, count).map((move) => move.san));
+  assert.deepEqual(sans, ['e4', 'e5', 'Nf3', 'd6', 'd4']);
+  assert.equal(boardPly(route, variation, 2), 5);
+  const atBranch = linePosition(route, 3);
+  assert.equal(atBranch.line, game.line);
+  assert.equal(atBranch.ply, 3);
+  const afterD6 = linePosition(route, 4);
+  assert.equal(afterD6.line, variation);
+  assert.equal(afterD6.ply, 1);
+  assert.equal(routeTo(game.line, { moves: [] }), null);
 });
 

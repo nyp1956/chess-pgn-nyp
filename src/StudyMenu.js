@@ -2,6 +2,7 @@ import './styles/study-menu.scss';
 import { translate } from './i18n.js';
 import { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
 import { parsePgn } from './pgn.js';
+import { gameResponsePgn } from './game-response.js';
 
 // Menu above a viewer for entering a new game: "Nyt parti" starts an empty game, "Rediger header" opens the header
 // form, and "Gem" calls onSave({ pgn, gameId }). gameId is null until the game is saved; onSave resolves with the id
@@ -49,11 +50,12 @@ export function createStudyMenu({ viewer, onSave }) {
     form.open();
   }
 
-  // Shows a game from the server. The page sets its opening information after this, since loadPgn clears it.
-  // gameId is the id the game is saved under, so "Gem" updates it when the game is entered again.
-  function showSavedGame(pgn, { gameId = null } = {}) {
-    viewer.loadPgn(pgn);
-    saved = { pgn, gameId };
+  // Shows a game from the server's GET /api/game response. The page sets its openings after this with
+  // setGameResponseOpenings(), since loadPgn clears them. gameId is the id the game is saved under, so "Gem" updates it
+  // when the game is entered again.
+  function showSavedGame(response, { gameId = null } = {}) {
+    viewer.loadGameResponse(response);
+    saved = { pgn: gameResponsePgn(response), gameId };
     setGame(null);
     form.close();
   }

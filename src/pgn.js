@@ -300,18 +300,56 @@ export function removeMovesAfter(line, ply) {
   return collectLines(detached);
 }
 
-// Finds where target branches off below line: the line and ply it starts from, and the list that holds it.
-export function findBranch(line, target) {
-  const branches = [
+// The plies where the variations of line branch off, with the list that holds them at each ply.
+function branchPoints(line) {
+  return [
     ...line.moves.map((move, ply) => ({ ply, list: move.variations })),
     { ply: line.moves.length, list: line.endVariations ?? [] },
   ];
-  for (const { ply, list } of branches) {
+}
+
+// Finds where target branches off below line: the line and ply it starts from, and the list that holds it.
+export function findBranch(line, target) {
+  for (const { ply, list } of branchPoints(line)) {
     if (list.includes(target)) return { line, ply, list };
     for (const variation of list) {
       const found = findBranch(variation, target);
       if (found) return found;
     }
+  }
+  return null;
+}
+
+// The lines the board plays to reach target from root, each with how many of its moves are played.
+// A variation starts after its parent's moves up to the branch ply, so the board plays them as one row. Null if target is not under root.
+export function routeTo(root, target) {
+  if (root === target) return [{ line: root, count: target.moves.length }];
+  for (const { ply, list } of branchPoints(root)) {
+    for (const variation of list) {
+      const rest = routeTo(variation, target);
+      if (rest) return [{ line: root, count: ply }, ...rest];
+    }
+  }
+  return null;
+}
+
+// The board ply of ply in line, when the board plays route.
+export function boardPly(route, line, ply) {
+  let offset = 0;
+  for (const segment of route) {
+    if (segment.line === line) return offset + ply;
+    offset += segment.count;
+  }
+  return null;
+}
+
+// The line and ply shown for a board ply. A branch point belongs to the line it branches from.
+export function linePosition(route, position) {
+  let offset = 0;
+  for (const [index, { line, count }] of route.entries()) {
+    const end = offset + count;
+    if (index === route.length - 1 || position <= end) return { line, ply: position - offset };
+    offset = end;
   }
   return null;
 }

@@ -1,9 +1,19 @@
-// Mini-menu over the study viewer: "Nyt parti" and "Rediger header" to the left, the viewer's settings gear to the right
+// Mini-menu over the study viewer: "Nyt parti" and "Rediger header" to the left, the viewer's settings gear to the right.
+// The menu sticks to the top while the rest scrolls. .pgn-study has no box, so the menu sticks within the page's
+// container that holds the viewer too, not just within the menu and the form.
+.pgn-study {
+  display: contents;
+}
+
 .pgn-menu {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px;
+  background: #e8e5dc;
 }
 
 .pgn-menu__settings {
