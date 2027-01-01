@@ -1,11 +1,12 @@
 import './styles/study-menu.scss';
 import { translate } from './i18n.js';
 import { createNewGameForm, isCompleteRoster } from './NewGameForm.js';
+import { createBoardSetup } from './BoardSetup.js';
 import { parsePgn } from './pgn.js';
 import { gameResponsePgn } from './game-response.js';
 
-// Menu above a viewer for entering a new game: "Nyt parti" starts an empty game, "Rediger header" opens the header
-// form, and "Gem" calls onSave({ pgn, gameId }). gameId is null until the game is saved; onSave resolves with the id
+// Menu above a viewer for entering a new game: "Nyt parti" starts an empty game, "Opret bræt" starts a game from a
+// position set up in a dialog, "Rediger header" opens the header form, and "Gem" calls onSave({ pgn, gameId }). gameId is null until the game is saved; onSave resolves with the id
 // the game is saved under, and the next save updates that game. Dispatches 'studygamechange' on element when a new
 // game starts or a saved game is shown, so the page can update its edit bar.
 // When the page allows it (setCanEditSaved), a saved game shows "Rediger", which enters that game the same way
@@ -26,6 +27,7 @@ export function createStudyMenu({ viewer, onSave }) {
   const menu = document.createElement('nav');
   menu.className = 'pgn-menu';
   const newGameButton = createButton(() => startNewGame());
+  const setupBoardButton = createButton(() => boardSetup.open(viewer.board.game.fen()));
   const editSavedButton = createButton(() => editSavedGame());
   const editHeaderButton = createButton(() => form.open(game.headers));
   const saveButton = createButton(() => save());
@@ -36,14 +38,20 @@ export function createStudyMenu({ viewer, onSave }) {
   settings.className = 'pgn-menu__settings';
   settings.append(viewer.settingsElement);
   if (viewer.infoButton) settings.append(viewer.infoButton);
-  menu.append(newGameButton, editSavedButton, editHeaderButton, saveButton, status, settings);
+  menu.append(newGameButton, setupBoardButton, editSavedButton, editHeaderButton, saveButton, status, settings);
 
   const form = createNewGameForm({ onSubmit: setHeaders, locale: viewer.locale });
-  element.append(menu, form.element);
+  const boardSetup = createBoardSetup({ onApply: (fen) => beginGame(fen), locale: viewer.locale });
+  element.append(menu, form.element, boardSetup.element);
 
   function startNewGame() {
+    beginGame();
+  }
+
+  // Starts a new game from fen, or from the standard start position when fen is not given.
+  function beginGame(fen = null) {
     viewer.clear();
-    const line = { startFen: viewer.board.game.fen(), moves: [] };
+    const line = { startFen: fen ?? viewer.board.game.fen(), moves: [] };
     viewer.setMainLine(line, 0);
     saved = null;
     setGame({ line, headers: null, savedGameId: null });
@@ -135,10 +143,12 @@ export function createStudyMenu({ viewer, onSave }) {
     const t = (key) => translate(viewer.locale, key);
     menu.setAttribute('aria-label', t('study.label'));
     newGameButton.textContent = t('study.newGame');
+    setupBoardButton.textContent = t('study.setupBoard');
     editSavedButton.textContent = t('study.editGame');
     editHeaderButton.textContent = t('study.editHeader');
     saveButton.textContent = t('study.save');
     form.setLocale(viewer.locale);
+    boardSetup.setLocale(viewer.locale);
     renderStatus();
   }
 
