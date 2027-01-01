@@ -38,8 +38,8 @@
   border-radius: 4px;
   background: $surface;
   color: $ink;
-  // Same text size as the viewer's settings panel
-  font-size: 0.74rem;
+  // Same base size as the viewer's settings panel; follows the viewer's Tekststørrelse slider (--text-scale)
+  font-size: calc(1rem * var(--text-scale));
   line-height: 1.45;
 
   &[hidden] { display: none; }
@@ -56,7 +56,7 @@
 .pgn-info__title {
   margin: 0;
   color: $ink;
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--text-scale));
 }
 
 .pgn-info__close {
@@ -87,8 +87,7 @@
   padding-bottom: 4px;
   border-bottom: 1px solid $line;
   color: $teal;
-  font-size: 0.64rem;
-  letter-spacing: 0.05em;
+  font-size: calc(0.64rem * var(--text-scale));
   text-transform: uppercase;
 }
 
